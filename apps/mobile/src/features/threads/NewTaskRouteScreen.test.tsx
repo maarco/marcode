@@ -15,6 +15,8 @@ function project(id: string, workspaceRoot: string): EnvironmentProject {
     id: ProjectId.make(id),
     title: id,
     workspaceRoot,
+    workspaceLayoutVersion: 0,
+    workspaceLayout: [],
     repositoryIdentity: null,
     defaultModelSelection: null,
     defaultThreadEnvMode: "worktree",

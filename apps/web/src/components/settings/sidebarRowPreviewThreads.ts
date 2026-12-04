@@ -222,6 +222,8 @@ function previewProjects(
       id: ProjectId.make(id),
       title,
       workspaceRoot: `/preview/${id}`,
+      workspaceLayoutVersion: 0,
+      workspaceLayout: [],
       defaultModelSelection: null,
       // A monogram keeps the favicon from being looked up for a folder that doesn't exist.
       projectIcon: { kind: "monogram", text, color },

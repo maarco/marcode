@@ -27,6 +27,8 @@ function makeProject(name: string): EnvironmentProject {
     environmentId,
     title: name,
     workspaceRoot: `/work/${name}`,
+    workspaceLayoutVersion: 0,
+    workspaceLayout: [],
     repositoryIdentity: null,
     defaultModelSelection: null,
     createdAt: "2026-03-01T00:00:00.000Z",

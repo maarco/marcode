@@ -19,6 +19,8 @@ function makeProject(environmentId: EnvironmentId, overrides: Partial<Project> =
     id: ProjectId.make(`${environmentId}-project`),
     title: "repo",
     workspaceRoot: `/${environmentId}/repo`,
+    workspaceLayoutVersion: 0,
+    workspaceLayout: [],
     repositoryIdentity: {
       canonicalKey: "github.com/owner/repo",
       locator: {

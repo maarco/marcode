@@ -69,6 +69,8 @@ const projects: Project[] = [
     environmentId,
     title: "Labs project",
     workspaceRoot: "/workspace/labs",
+    workspaceLayoutVersion: 0,
+    workspaceLayout: [],
     repositoryIdentity: null,
     defaultModelSelection: null,
     scripts: [],

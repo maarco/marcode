@@ -145,6 +145,8 @@ const scratchProject = {
   environmentId: EnvironmentId.make("environment"),
   title: "No project",
   workspaceRoot: "/home/user/.t3/scratch",
+  workspaceLayoutVersion: 0,
+  workspaceLayout: [],
   scripts: [],
 };
 const repositoryProject = {
@@ -152,6 +154,8 @@ const repositoryProject = {
   environmentId: EnvironmentId.make("environment"),
   title: "repo",
   workspaceRoot: "/work/repo",
+  workspaceLayoutVersion: 0,
+  workspaceLayout: [],
   defaultModelSelection: null,
   createdAt: "2026-11-18T00:00:00.000Z",
   updatedAt: "2026-11-18T00:00:00.000Z",

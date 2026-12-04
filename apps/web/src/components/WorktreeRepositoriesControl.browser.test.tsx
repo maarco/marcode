@@ -30,6 +30,8 @@ const project = {
   environmentId: EnvironmentId.make("environment"),
   title: "work",
   workspaceRoot: "/work",
+  workspaceLayoutVersion: 0,
+  workspaceLayout: [],
   defaultModelSelection: null,
   createdAt: "2026-12-01T00:00:00.000Z",
   updatedAt: "2026-12-01T00:00:00.000Z",

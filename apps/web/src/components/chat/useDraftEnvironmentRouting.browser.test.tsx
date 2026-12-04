@@ -373,6 +373,8 @@ function fanoutSetup() {
     id: input.draftThread!.projectId,
     title: "Project",
     workspaceRoot: "/workspace/project",
+    workspaceLayoutVersion: 0,
+    workspaceLayout: [],
     defaultModelSelection: null,
     scripts: [],
     createdAt: "2026-11-10T01:00:00.000Z",

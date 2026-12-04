@@ -110,6 +110,8 @@ function project(id: string): Project {
     environmentId: EnvironmentId.make("local"),
     title: id,
     workspaceRoot: `/projects/${id}`,
+    workspaceLayoutVersion: 0,
+    workspaceLayout: [],
     repositoryIdentity: null,
     defaultModelSelection: null,
     createdAt: "2026-01-01T00:00:00.000Z",

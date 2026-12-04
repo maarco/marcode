@@ -410,6 +410,8 @@ describe("pull request list answers across a reload", () => {
     environmentId: gitlabEnvironment,
     title: "t3code",
     workspaceRoot: "/repo",
+    workspaceLayoutVersion: 0,
+    workspaceLayout: [],
     repositoryIdentity: {
       canonicalKey: "gitlab.com/pingdotgg/t3code",
       locator: {

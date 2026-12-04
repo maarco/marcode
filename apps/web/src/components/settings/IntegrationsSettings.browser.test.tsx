@@ -73,6 +73,8 @@ const projects: Project[] = [
     environmentId,
     title: "Browser project",
     workspaceRoot: "/workspace/browser",
+    workspaceLayoutVersion: 0,
+    workspaceLayout: [],
     repositoryIdentity: null,
     defaultModelSelection: null,
     scripts: [],
