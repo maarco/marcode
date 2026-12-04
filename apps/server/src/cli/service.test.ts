@@ -119,8 +119,8 @@ it.layer(Layer.mergeAll(NodeServices.layer, NetService.layer))("service commands
     {
       label: "a quoted multiline value",
       installed: false,
-      env: 'CUSTOM="first\nT3CODE_LAN=example\nlast"\n',
-      expected: 'CUSTOM="first\nT3CODE_LAN=example\nlast"\nT3CODE_LAN=false\n',
+      env: 'CUSTOM="first\nMARCODE_LAN=example\nlast"\n',
+      expected: 'CUSTOM="first\nMARCODE_LAN=example\nlast"\nMARCODE_LAN=false\n',
     },
   ])("install keeps $label off the local network only when it is new", (input) =>
     Effect.gen(function* () {
@@ -185,7 +185,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NetService.layer))("service commands
           ),
         ),
       );
-      expect(output).toContain("T3 home could not be determined, so it was not restarted");
+      expect(output).toContain("Marcode home could not be determined, so it was not restarted");
       expect(output).toContain(status.unitPath);
     }),
   );
