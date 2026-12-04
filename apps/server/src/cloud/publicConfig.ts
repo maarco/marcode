@@ -13,6 +13,7 @@ import * as Schema from "effect/Schema";
 import * as SchemaIssue from "effect/SchemaIssue";
 
 declare const __MARCODE_BUILD_RELAY_URL__: string | undefined;
+declare const __MARCODE_BUILD_CHANNEL__: "nightly" | "latest" | undefined;
 declare const __MARCODE_BUILD_CLERK_PUBLISHABLE_KEY__: string | undefined;
 declare const __MARCODE_BUILD_CLERK_CLI_OAUTH_CLIENT_ID__: string | undefined;
 declare const __MARCODE_BUILD_RELAY_CLIENT_OTLP_TRACES_URL__: string | undefined;
@@ -114,6 +115,19 @@ export const hostedAppUrlConfig = makePublicValueConfig(
   DEFAULT_HOSTED_APP_URL,
 ).pipe(Config.mapEffect(validateHostedAppUrl));
 
+const NIGHTLY_HOSTED_APP_URL = "https://nightly.app.t3.codes";
+
+/**
+ * Where agent sign-ins on the T3 Connect address are approved. A nightly build defaults to the
+ * nightly hosted app, which ships the same approval page; app.t3.codes serves stable.
+ */
+export const agentApprovalAppUrlConfig = makePublicValueConfig(
+  "MARCODE_HOSTED_APP_URL",
+  typeof __MARCODE_BUILD_CHANNEL__ !== "undefined" && __MARCODE_BUILD_CHANNEL__ === "nightly"
+    ? NIGHTLY_HOSTED_APP_URL
+    : DEFAULT_HOSTED_APP_URL,
+).pipe(Config.mapEffect(validateHostedAppUrl));
+
 function validateHostedAppUrl(value: string) {
   try {
     const url = new URL(value);
@@ -143,7 +157,9 @@ function validateHostedAppUrl(value: string) {
 }
 
 function makePublicValueConfig(name: string, fallback: string) {
-  const runtimeConfig = Config.NonEmptyString(name);
+  const runtimeConfig = name === "MARCODE_HOSTED_APP_URL"
+    ? Config.NonEmptyString(name).pipe(Config.orElse(() => Config.NonEmptyString("T3CODE_HOSTED_APP_URL")))
+    : Config.NonEmptyString(name);
   return (fallback ? runtimeConfig.pipe(Config.withDefault(fallback)) : runtimeConfig).pipe(
     Config.map((value) => value.trim()),
   );

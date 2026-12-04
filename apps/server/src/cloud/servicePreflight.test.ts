@@ -33,6 +33,21 @@ it.each([1])("blocks legacy launcher protocol %i with exact recovery steps", (la
   expect(reason).toContain("which -a t3");
 });
 
+// regression: #34502 every installed launcher was protocol 3, so protocol 4 blocked every remote update
+it.each([3, SERVICE_LAUNCHER_PROTOCOL])(
+  "is ready under launcher protocol %i and reports it back",
+  (launcherProtocol) => {
+    // A released server accepts a ready result only when it names that server's own protocol.
+    expect(
+      runServicePreflight({
+        databasePath: "/missing/state.sqlite",
+        launcherProtocol,
+        version: "9.8.7",
+      }),
+    ).toEqual({ status: "ready", version: "9.8.7", launcherProtocol });
+  },
+);
+
 it.layer(NodeServices.layer)("service preflight database", (it) => {
   it.effect("blocks a database that a newer build migrated", () =>
     Effect.gen(function* () {
@@ -51,6 +66,34 @@ it.layer(NodeServices.layer)("service preflight database", (it) => {
 
       expect(preflight().status).toBe("ready");
       expect(databaseMigrationHead(databasePath)).toBe(BUILD_MIGRATION_HEAD);
+
+      db.prepare("UPDATE effect_sql_migrations SET name = ? WHERE migration_id = ?").run(
+        "ForkMigration",
+        BUILD_MIGRATION_HEAD,
+      );
+      const conflict = preflight();
+      expect(conflict.status).toBe("blocked");
+      expect(conflict.status === "blocked" ? conflict.reason : "").toContain("ForkMigration");
+      db.prepare("UPDATE effect_sql_migrations SET name = ? WHERE migration_id = ?").run(
+        migrationManifest.at(-1)![1],
+        BUILD_MIGRATION_HEAD,
+      );
+
+      // A high Marcode entry does not prevent startup from filling missing lower IDs.
+      const holes = path.join(path.dirname(databasePath), "holes.sqlite");
+      const holesDb = new NodeSqlite.DatabaseSync(holes);
+      holesDb.exec("CREATE TABLE effect_sql_migrations (migration_id INTEGER PRIMARY KEY, name TEXT)");
+      const insertHole = holesDb.prepare("INSERT INTO effect_sql_migrations VALUES (?, ?)");
+      for (const [id, name] of migrationManifest.filter(([id]) => id < 56)) insertHole.run(id, name);
+      const [knownId, knownName] = migrationManifest.find(([id]) => id === 128)!;
+      insertHole.run(knownId, knownName);
+      expect(runServicePreflight({ databasePath: holes, launcherProtocol: SERVICE_LAUNCHER_PROTOCOL }).status).toBe("ready");
+      insertHole.run(9000, "UnknownMarcodeMigration");
+      expect(runServicePreflight({ databasePath: holes, launcherProtocol: SERVICE_LAUNCHER_PROTOCOL }).status).toBe("blocked");
+      holesDb.prepare("DELETE FROM effect_sql_migrations WHERE migration_id = 9000").run();
+      insertHole.run(56, "WrongMigration");
+      expect(runServicePreflight({ databasePath: holes, launcherProtocol: SERVICE_LAUNCHER_PROTOCOL }).status).toBe("blocked");
+      holesDb.close();
 
       const newerId = Math.max(...migrationManifest.map(([id]) => id)) + 1;
       insert.run(newerId, "FromNightly");

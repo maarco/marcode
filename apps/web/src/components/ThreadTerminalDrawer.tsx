@@ -1,17 +1,27 @@
 import { useAtomValue } from "@effect/atom-react";
+import { msg, useGT, useMessages } from "gt-react";
+import { m } from "../i18n/messages";
+import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
+import { AsyncResult } from "effect/reactivity";
 import { FitAddon } from "@xterm/addon-fit";
 import { SearchAddon, type ISearchOptions } from "@xterm/addon-search";
 import {
+  executeAtomQuery,
   isAtomCommandInterrupted,
   squashAtomCommandFailure,
 } from "@t3tools/client-runtime/state/runtime";
-import { terminalOutputText } from "@t3tools/client-runtime/state/terminal";
+import { terminalOutputText, type TerminalSessionState } from "@t3tools/client-runtime/state/terminal";
 import {
+  AuthFilesystemReadScope,
+  AuthOrchestrationOperateScope,
+  AuthTerminalOperateScope,
+  TerminalProcessChangedError,
+  type TerminalWriteInput,
   type ResolvedKeybindingsConfig,
   type ScopedThreadRef,
   type ThreadId,
 } from "@t3tools/contracts";
-import { getTerminalLabel } from "@t3tools/shared/terminalLabels";
+import { getTerminalLabel } from "@t3tools/shared/terminalLabelsCopy";
 import { Terminal, type ITheme } from "@xterm/xterm";
 import {
   Fragment,
@@ -20,6 +30,7 @@ import {
   type RefObject,
   type SetStateAction,
   useCallback,
+  useContext,
   useEffect,
   useEffectEvent,
   useMemo,
@@ -29,7 +40,7 @@ import {
 import { createPortal } from "react-dom";
 import { Popover, PopoverPopup, PopoverTrigger } from "~/components/ui/popover";
 import { Button } from "~/components/ui/button";
-import { writeTextToClipboard } from "~/hooks/useCopyToClipboard";
+import { readTextFromClipboard, writeTextToClipboard } from "~/hooks/useCopyToClipboard";
 // Terminal chrome is filled-icon only, one family. Lucide outlines used to be
 // mixed in here; they read thinner than everything else in the pill surfaces.
 import {
@@ -53,18 +64,20 @@ import { cn, isMacPlatform } from "~/lib/utils";
 import { pillIconButtonClass } from "./FloatingPillNav";
 import { type TerminalContextSelection } from "~/lib/terminalContext";
 import { useOpenInPreferredEditor } from "../editorPreferences";
-import { resolvePathLinkTarget } from "@t3tools/shared/fileLinks";
 import {
   collectWrappedTerminalLinkLine,
   extractTerminalLinks,
+  resolveTerminalLinkTarget,
   isTerminalLinkActivation,
-  resolveWrappedTerminalLinkRange,
-  wrappedTerminalLinkRangeIntersectsBufferLine,
+  isTerminalUrl,
+  type WrappedTerminalLinkLine,
 } from "../terminal-links";
 import {
   isDiffToggleShortcut,
   isTerminalClearShortcut,
   isTerminalNewShortcut,
+  isTerminalCycleShortcut,
+  isThreadNavigationShortcut,
   isTerminalSplitShortcut,
   isTerminalSplitVerticalShortcut,
   isTerminalCloseShortcut,
@@ -79,10 +92,19 @@ import {
 } from "../types";
 import { readLocalApi } from "~/localApi";
 import { confirmTerminalClose } from "~/lib/terminalCloseConfirm";
+import { contextMenuSourceOf, openContextMenuFromKeyboard } from "../contextMenuSource";
+import { getFileMetadataQueryAtom } from "../hooks/useFileMetadata";
+import { FileMetadataThreadContext } from "../hooks/FileMetadataThreadProvider";
+import { registerTerminalFocusTarget, consumePendingTerminalFocus } from "../lib/terminalFocus";
 import { useClientSettings } from "../hooks/useSettings";
 import * as Schema from "effect/Schema";
 import { useLocalStorage } from "../hooks/useLocalStorage";
-import { useAttachedTerminalSession } from "../state/terminalSessions";
+import { attachedTerminalSessionAtom } from "../state/terminalSessions";
+import { appAtomRegistry } from "../rpc/atomRegistry";
+import { readEnvironmentScope } from "../state/session";
+import { threadShortcutContext } from "./Sidebar.logic";
+import { terminalInputWriter } from "./terminal/terminalInputWriter";
+import { useOpenInSystemBrowser } from "../browser/useOpenInSystemBrowser";
 import { serverEnvironment } from "../state/server";
 import { previewEnvironment } from "../state/preview";
 import { terminalEnvironment } from "../state/terminal";
@@ -102,6 +124,26 @@ import {
 // per font weight/style variant while measuring cell width, and this rule is
 // the only thing that keeps that scratchpad hidden.
 import "@xterm/xterm/css/xterm.css";
+
+// xterm uses buffer coordinates; upstream's extractor returns string offsets.
+function resolveWrappedTerminalLinkRange(line: WrappedTerminalLinkLine, match: { start: number; end: number }) {
+  const position = (index: number) => {
+    const segment = line.segments.find((item) => index < item.endIndex) ?? line.segments.at(-1);
+    return { x: segment ? Math.max(1, index - segment.startIndex + 1) : 1, y: segment?.bufferLineNumber ?? 1 };
+  };
+  return { start: position(match.start), end: position(match.end - 1) };
+}
+function wrappedTerminalLinkRangeIntersectsBufferLine(range: { start: { y: number }; end: { y: number } }, line: number) {
+  return range.start.y <= line && line <= range.end.y;
+}
+
+const isTerminalProcessChanged = Schema.is(TerminalProcessChangedError);
+
+function writableSessionGeneration(session: TerminalSessionState, canOperate: boolean): number | null {
+  return canOperate && session.version > 0 && session.status === "running"
+    ? session.output.generation
+    : null;
+}
 
 const MIN_DRAWER_HEIGHT = 180;
 const MAX_DRAWER_HEIGHT_RATIO = 0.75;
@@ -489,9 +531,22 @@ export function TerminalViewport({
   });
   const environmentId = threadRef.environmentId;
   const serverConfig = useAtomValue(serverEnvironment.configValueAtom(environmentId));
+  const metadataThreadRef = useContext(FileMetadataThreadContext);
+  const validateTerminalPath = useEffectEvent(async (text: string): Promise<"exists" | "missing" | "unavailable"> => {
+    if (!readEnvironmentScope(environmentId, AuthOrchestrationOperateScope) ||
+        !readEnvironmentScope(environmentId, AuthFilesystemReadScope)) return "unavailable";
+    const query = getFileMetadataQueryAtom(environmentId, resolveTerminalLinkTarget(text, cwd, serverConfig?.hostname), cwd, metadataThreadRef);
+    if (!query) return "unavailable";
+    const result = await executeAtomQuery(appAtomRegistry, query, { reportFailure: false });
+    if (result._tag !== "Success" ||
+        !readEnvironmentScope(environmentId, AuthOrchestrationOperateScope) ||
+        !readEnvironmentScope(environmentId, AuthFilesystemReadScope)) return "unavailable";
+    return result.value?.kind === "file" || result.value?.kind === "directory" ? "exists" : "missing";
+  });
   const openInPreferredEditor = useOpenInPreferredEditor(
     environmentId,
     serverConfig?.availableEditors ?? [],
+    worktreePath ?? cwd,
   );
   const openTerminalPath = useEffectEvent((target: string) => openInPreferredEditor(target));
   const openPreview = useAtomCommand(previewEnvironment.open, {
@@ -500,18 +555,15 @@ export function TerminalViewport({
   const runTerminalWrite = useAtomCommand(terminalEnvironment.write, {
     reportFailure: false,
   });
+  const retainedTerminalWrite = useRef(runTerminalWrite);
+  const openInSystemBrowser = useOpenInSystemBrowser(environmentId);
+  const openLinkInSystemBrowser = useEffectEvent((url: string) => openInSystemBrowser(url));
   const runTerminalResize = useAtomCommand(terminalEnvironment.resize, {
     reportFailure: false,
   });
   const hasHandledExitRef = useRef(false);
   const selectionPointerRef = useRef<{ x: number; y: number } | null>(null);
-  const selectionGestureActiveRef = useRef(false);
   const selectionActionRequestIdRef = useRef(0);
-  // ── Marcode fork seam ──
-  // Marcode's xterm surface tracks only whether a selection popup is on
-  // screen. Upstream replaced this with openSelectionMenuRequestIdRef for
-  // their Ghostty surface's context-menu flow, which this fork does not run.
-  const selectionActionMenuOpenRef = useRef(false);
   const selectionActionTimerRef = useRef<number | null>(null);
   const keybindingsRef = useRef(keybindings);
   const runtimeEnvKey = useMemo(() => runtimeEnvSignature(runtimeEnv), [runtimeEnv]);
@@ -537,28 +589,34 @@ export function TerminalViewport({
     }),
   );
   const terminalFontRef = useRef({ family: terminalFontFamily, size: terminalFontSize });
-  const terminalSession = useAttachedTerminalSession({
-    environmentId,
-    terminal: {
-      threadId,
-      terminalId,
-      cwd,
-      ...(worktreePath !== undefined ? { worktreePath } : {}),
-      ...(runtimeEnv ? { env: runtimeEnv } : {}),
-    },
+  const terminalSessionAtom = attachedTerminalSessionAtom(environmentId, {
+    threadId,
+    terminalId,
+    cwd,
+    ...(worktreePath !== undefined ? { worktreePath } : {}),
+    ...(runtimeEnv ? { env: runtimeEnv } : {}),
   });
-  const writeTerminal = useEffectEvent((data: string) =>
-    runTerminalWrite({
-      environmentId,
-      input: { threadId, terminalId, data },
-    }),
+  const terminalSession = useAtomValue(terminalSessionAtom);
+  const readTerminalSession = useEffectEvent(() => appAtomRegistry.get(terminalSessionAtom));
+  const hasTerminalWriteAccess = useEffectEvent(() =>
+    readEnvironmentScope(environmentId, AuthTerminalOperateScope),
   );
-  const resizeTerminal = useEffectEvent((cols: number, rows: number) =>
-    runTerminalResize({
+  const resizeTerminal = useEffectEvent(async (cols: number, rows: number) => {
+    const generation = writableSessionGeneration(readTerminalSession(), hasTerminalWriteAccess());
+    if (generation === null) return;
+    const result = await runTerminalResize({
       environmentId,
       input: { threadId, terminalId, cols, rows },
-    }),
-  );
+    });
+    const terminal = terminalRef.current;
+    if (result._tag === "Failure" && !isAtomCommandInterrupted(result) && terminal &&
+        writableSessionGeneration(readTerminalSession(), hasTerminalWriteAccess()) === generation) {
+      await runTerminalResize({
+        environmentId,
+        input: { threadId, terminalId, cols: terminal.cols, rows: terminal.rows },
+      });
+    }
+  });
   // ── Marcode fork seam ──
   // Upstream replaced the session's flat `buffer` with chunked output plus a
   // read cursor for their Ghostty surface. This xterm drawer reconciles by
@@ -573,6 +631,8 @@ export function TerminalViewport({
     error: terminalError,
     status: terminalStatus,
     version: terminalVersion,
+    generation: terminalSession.output.generation,
+    resetVersion: terminalSession.output.resetVersion,
   });
 
   useEffect(() => {
@@ -613,6 +673,14 @@ export function TerminalViewport({
       fontFamily:
         '"SF Mono", "SFMono-Regular", "JetBrains Mono", Consolas, "Liberation Mono", Menlo, monospace',
       theme: terminalThemeFromApp(mount),
+      linkHandler: {
+        allowNonHttpProtocols: true,
+        activate: (event, text) => {
+          if (!isTerminalLinkActivation(event)) return;
+          if (!isTerminalUrl(text) && !/^file:\/\//iu.test(text)) return;
+          void activateLink(text, event);
+        },
+      },
     });
     terminal.loadAddon(fitAddon);
     terminal.loadAddon(searchAddon);
@@ -622,6 +690,16 @@ export function TerminalViewport({
     terminalRef.current = terminal;
     fitAddonRef.current = fitAddon;
     searchAddonRef.current = searchAddon;
+
+    const unregisterFocus = registerTerminalFocusTarget({
+      threadRef, terminalId, element: mount,
+      focus: () => {
+        if (!hasTerminalWriteAccess() || !mount.isConnected || mount.getClientRects().length === 0) return false;
+        terminal.focus();
+        return mount.contains(document.activeElement);
+      },
+    });
+    consumePendingTerminalFocus(threadRef, terminalId);
 
     const searchResultsDisposable = searchAddon.onDidChangeResults((results) => {
       searchResultsListenerRef.current?.(results);
@@ -663,6 +741,8 @@ export function TerminalViewport({
       status: "closed",
       error: null,
       version: 0,
+      generation: -1,
+      resetVersion: -1,
     };
 
     const clearSelectionAction = () => {
@@ -689,9 +769,11 @@ export function TerminalViewport({
       if (!selectionPosition || normalizedText.length === 0) {
         return null;
       }
-      const lineStart = selectionPosition.start.y + 1;
-      const lineCount = normalizedText.split("\n").length;
-      const lineEnd = Math.max(lineStart, lineStart + lineCount - 1);
+      const rows = selectionText.replace(/\r\n/g, "\n").split("\n");
+      const first = rows.findIndex((row) => row.length > 0);
+      const last = rows.findLastIndex((row) => row.length > 0);
+      const lineStart = selectionPosition.start.y + 1 + Math.max(0, first);
+      const lineEnd = selectionPosition.start.y + 1 + Math.max(0, last);
       const bounds = mountElement.getBoundingClientRect();
       const selectionRect = getTerminalSelectionRect(mountElement);
       const position = resolveTerminalSelectionActionPosition({
@@ -715,72 +797,163 @@ export function TerminalViewport({
       };
     };
 
-    const showSelectionAction = async () => {
-      if (!localApi) {
-        clearSelectionAction();
-        return;
-      }
-      if (selectionActionMenuOpenRef.current) {
-        return;
-      }
-      const nextAction = readSelectionAction();
-      if (!nextAction) {
-        clearSelectionAction();
-        return;
-      }
-      const requestId = ++selectionActionRequestIdRef.current;
-      selectionActionMenuOpenRef.current = true;
-      const clicked = await localApi.contextMenu
-        .show(
+    const showTerminalContextMenu = async (event: MouseEvent) => {
+      if (!localApi || terminalRef.current !== terminal) return;
+      event.preventDefault();
+      clearSelectionAction();
+      const selected = readSelectionAction();
+      const requestId = selectionActionRequestIdRef.current;
+      try {
+        const clicked = await localApi.contextMenu.show(
           [
-            { id: "add-to-chat", label: "Add to chat" },
-            { id: "copy", label: "Copy" },
+            { id: "add-to-chat", label: m(msg("Add to chat")), disabled: !selected },
+            { id: "copy", label: m(msg("Copy")), disabled: !selected },
+            { id: "paste", label: m(msg("Paste")), disabled: !hasTerminalWriteAccess() },
+            { id: "select-all", label: m(msg({ context: "select all terminal text" })`Select all`) },
+            { id: "scroll-to-bottom", label: m(msg("Jump to latest")) },
           ],
-          nextAction.position,
-        )
-        .finally(() => {
-          selectionActionMenuOpenRef.current = false;
-        });
-      if (requestId !== selectionActionRequestIdRef.current || clicked === null) {
-        return;
-      }
-      switch (clicked) {
-        case "add-to-chat":
-          handleAddTerminalContext(nextAction.selection);
-          terminalRef.current?.clearSelection();
-          terminalRef.current?.focus();
-          return;
-        case "copy":
-          try {
-            await writeTextToClipboard(nextAction.clipboardText, "terminal selection");
-          } catch (error) {
-            if (requestId !== selectionActionRequestIdRef.current) {
-              return;
-            }
-            const activeTerminal = terminalRef.current;
-            if (activeTerminal) {
-              writeSystemMessage(
-                activeTerminal,
-                error instanceof Error ? error.message : "Unable to copy terminal selection",
-              );
-            }
+          { x: event.clientX, y: event.clientY },
+          contextMenuSourceOf(event),
+        );
+        if (requestId !== selectionActionRequestIdRef.current || terminalRef.current !== terminal || clicked === null) return;
+        if (clicked === "add-to-chat" && selected) {
+          const current = readSelectionAction();
+          if (current?.clipboardText === selected.clipboardText) {
+            handleAddTerminalContext(current.selection);
+            terminal.clearSelection();
           }
-          if (requestId === selectionActionRequestIdRef.current) {
-            terminalRef.current?.focus();
-          }
-          return;
+        } else if (clicked === "copy" && selected) {
+          await writeTextToClipboard(selected.clipboardText, {
+            target: "terminal selection", unavailableMessage: msg("Clipboard API is unavailable while copying terminal selection."),
+            failureMessage: msg("Failed to copy terminal selection to the clipboard."),
+          });
+        } else if (clicked === "paste" && hasTerminalWriteAccess()) {
+          const text = await readTextFromClipboard({ target: "terminal input", unavailableMessage: msg("Clipboard API is unavailable while reading terminal input."), failureMessage: msg("Failed to read terminal input from the clipboard.") });
+          if (requestId === selectionActionRequestIdRef.current && terminalRef.current === terminal && hasTerminalWriteAccess()) terminal.paste(text);
+        } else if (clicked === "select-all") terminal.selectAll();
+        else if (clicked === "scroll-to-bottom") terminal.scrollToBottom();
+        if (requestId === selectionActionRequestIdRef.current && terminalRef.current === terminal) terminal.focus();
+      } catch (error) {
+        if (requestId === selectionActionRequestIdRef.current && terminalRef.current === terminal)
+          writeSystemMessage(terminal, thrownErrorMessage(error, m) ?? m(msg("Unable to open the terminal context menu")));
       }
     };
 
-    const sendTerminalInput = async (data: string, fallbackError: string) => {
-      const activeTerminal = terminalRef.current;
-      if (!activeTerminal) return;
-      const result = await writeTerminal(data);
-      if (result._tag === "Failure" && !isAtomCommandInterrupted(result)) {
-        const error = squashAtomCommandFailure(result);
-        writeSystemMessage(activeTerminal, error instanceof Error ? error.message : fallbackError);
-      }
+    const canWriteInput = () => readEnvironmentScope(environmentId, AuthTerminalOperateScope);
+    const writeInputChunk = (
+      data: string,
+      kind?: "binary" | "reply",
+      options?: Pick<TerminalWriteInput, "bracketedPaste" | "plainWrite" | "expectedPid">,
+    ) =>
+      retainedTerminalWrite.current({
+        environmentId,
+        input: {
+          threadId,
+          terminalId,
+          data,
+          ...(kind === undefined ? {} : { [kind]: true }),
+          ...options,
+        },
+      });
+    const sendTerminalInput = (
+      data: string,
+      fallbackError: string,
+      kind?: "binary" | "reply",
+    ) => {
+      // The server rejects input until the shell runs, and each rejection would print an error.
+      // Input belongs to the shell and surface it was typed into; a restart the client has seen drops what is left.
+      const session = readTerminalSession();
+      const generation = writableSessionGeneration(session, hasTerminalWriteAccess());
+      const lifecycleVersion = session.lifecycleVersion;
+      if (generation === null) return;
+      const writeInput = terminalInputWriter(
+        JSON.stringify([environmentId, threadId, terminalId]),
+      );
+      let reported = false;
+      const report = (message: string) => {
+        if (reported || terminalRef.current !== terminal) return;
+        reported = true;
+        writeSystemMessage(terminal, message);
+      };
+      return writeInput(
+        data,
+        async (chunk, framing) => {
+          if (terminalRef.current !== terminal) return "not-dispatched";
+          const currentSession = appAtomRegistry.get(terminalSessionAtom);
+          if (
+            currentSession.lifecycleVersion !== lifecycleVersion ||
+            writableSessionGeneration(currentSession, canWriteInput()) !== generation
+          ) {
+            return "not-dispatched";
+          }
+          const expectedPid =
+            framing && session.supportsConditionalWrites ? session.pid : undefined;
+          if (expectedPid === null) return "not-dispatched";
+          const result = await writeInputChunk(chunk, kind, {
+            ...(kind ? {} : framing),
+            ...(expectedPid === undefined ? {} : { expectedPid }),
+          });
+          if (result._tag === "Success") return true;
+          const error = squashAtomCommandFailure(result);
+          if (isTerminalProcessChanged(error)) return "not-dispatched";
+          if (terminalRef.current === terminal && !isAtomCommandInterrupted(result)) {
+            report(thrownErrorMessage(error, m) ?? fallbackError);
+          }
+          return false;
+        },
+        // The attachment's PID stays with the paste even after the viewport detaches.
+        async (bracketed) => {
+          if (kind || session.pid === null) return true;
+          const expectedPid = session.supportsConditionalWrites ? session.pid : undefined;
+          const pidGuard = expectedPid === undefined ? {} : { expectedPid };
+          if (!bracketed) {
+            // Only releases the server's hold, which also ends when that process exits.
+            const current = appAtomRegistry.get(terminalSessionAtom);
+            if (current.lifecycleVersion !== lifecycleVersion) return true;
+            await writeInputChunk("", undefined, { plainWrite: "abort", ...pidGuard });
+            return true;
+          }
+          if (!canWriteInput()) return false;
+          if (!session.supportsConditionalWrites) {
+            const attached =
+              terminalRef.current === terminal ? appAtomRegistry.get(terminalSessionAtom) : null;
+            if (attached && attached.version > 0) {
+              if (attached.status === "closed" || attached.status === "exited") return true;
+              if (attached.pid !== null && attached.pid !== session.pid) return true;
+            }
+            const metadata = appAtomRegistry.get(
+              terminalEnvironment.metadata({ environmentId, input: null }),
+            );
+            if (!AsyncResult.isSuccess(metadata)) return false;
+            const current = metadata.value.find(
+              (item) => item.threadId === threadId && item.terminalId === terminalId,
+            );
+            if (current?.pid == null) return false;
+            if (attached) {
+              // An unguarded write needs both streams to agree the original PTY is running.
+              if (attached.status !== "running" || attached.pid !== current.pid) return false;
+            } else if (current.pid !== session.pid || current.status === "exited") {
+              return true;
+            }
+            if (current.status !== "running" || current.pid !== session.pid) return false;
+          }
+          const result = await writeInputChunk("\x1b[201~", undefined, {
+            bracketedPaste: "abort",
+            ...pidGuard,
+          });
+          if (result._tag === "Success") return true;
+          const error = squashAtomCommandFailure(result);
+          if (isTerminalProcessChanged(error)) return true;
+          if (!isAtomCommandInterrupted(result)) {
+            report(thrownErrorMessage(error, m) ?? m(msg("Failed to close interrupted paste")));
+          }
+          return false;
+        },
+        () =>
+          report(m(msg("Terminal paste interrupted. Paste again when the terminal is ready."))),
+      );
     };
+
 
     terminal.attachCustomKeyEventHandler((event) => {
       const currentKeybindings = keybindingsRef.current;
@@ -799,17 +972,23 @@ export function TerminalViewport({
         isTerminalSplitShortcut(event, currentKeybindings, options) ||
         isTerminalSplitVerticalShortcut(event, currentKeybindings, options) ||
         isTerminalNewShortcut(event, currentKeybindings, options) ||
+        isTerminalCycleShortcut(event, currentKeybindings, options) ||
+        isThreadNavigationShortcut(event, currentKeybindings, {
+          context: { ...threadShortcutContext(threadRef), terminalFocus: true },
+        }) ||
         isTerminalCloseShortcut(event, currentKeybindings, options) ||
         isDiffToggleShortcut(event, currentKeybindings, options)
       ) {
         return false;
       }
 
-      const navigationData = terminalNavigationShortcutData(event);
+      const navigationData = terminal.buffer.active.type === "alternate"
+        ? null
+        : terminalNavigationShortcutData(event);
       if (navigationData !== null) {
         event.preventDefault();
         event.stopPropagation();
-        void sendTerminalInput(navigationData, "Failed to move cursor");
+        void sendTerminalInput(navigationData, m(msg("Failed to move cursor")));
         return false;
       }
 
@@ -817,114 +996,75 @@ export function TerminalViewport({
       if (deleteData !== null) {
         event.preventDefault();
         event.stopPropagation();
-        void sendTerminalInput(deleteData, "Failed to delete terminal input");
+        void sendTerminalInput(deleteData, m(msg("Failed to delete terminal input")));
         return false;
       }
 
       if (!isTerminalClearShortcut(event)) return true;
       event.preventDefault();
       event.stopPropagation();
-      void sendTerminalInput("\u000c", "Failed to clear terminal");
+      void sendTerminalInput("\u000c", m(msg("Failed to clear terminal")));
       return false;
     });
 
+    const activateLink = async (text: string, event: MouseEvent) => {
+      if (terminalRef.current !== terminal) return;
+      if (isTerminalUrl(text)) {
+        if (!localApi) {
+          writeSystemMessage(terminal, m(msg("Opening links is unavailable in this browser.")));
+          return;
+        }
+        const fallbackToBrowser = () => {
+          void openLinkInSystemBrowser(text).catch((error: unknown) => {
+            if (terminalRef.current === terminal)
+              writeSystemMessage(terminal, thrownErrorMessage(error, m) ?? m(msg("Unable to open link")));
+          });
+        };
+        void openTerminalLinkInPreview({ url: text, threadRef, openPreview, fallbackToBrowser, forceBrowser: event.metaKey || event.ctrlKey });
+        return;
+      }
+      if (await validateTerminalPath(text) !== "exists" || terminalRef.current !== terminal) return;
+      // Recheck grants after the asynchronous metadata request.
+      if (!readEnvironmentScope(environmentId, AuthFilesystemReadScope) || !readEnvironmentScope(environmentId, AuthOrchestrationOperateScope)) return;
+      const target = resolveTerminalLinkTarget(text, cwd, appAtomRegistry.get(serverEnvironment.configValueAtom(environmentId))?.hostname);
+      const result = await openTerminalPath(target);
+      if (result._tag === "Success" || isAtomCommandInterrupted(result)) return;
+      if (terminalRef.current === terminal)
+        writeSystemMessage(terminal, thrownErrorMessage(squashAtomCommandFailure(result), m) ?? m(msg("Unable to open path")));
+    };
+
     const terminalLinksDisposable = terminal.registerLinkProvider({
       provideLinks: (bufferLineNumber, callback) => {
-        const activeTerminal = terminalRef.current;
-        if (!activeTerminal) {
-          callback(undefined);
-          return;
-        }
-
-        const wrappedLine = collectWrappedTerminalLinkLine(bufferLineNumber, (bufferLineIndex) =>
-          activeTerminal.buffer.active.getLine(bufferLineIndex),
-        );
-        if (!wrappedLine) {
-          callback(undefined);
-          return;
-        }
-
-        const links = extractTerminalLinks(wrappedLine.text)
-          .map((match) => ({
-            match,
-            range: resolveWrappedTerminalLinkRange(wrappedLine, match),
-          }))
-          .filter(({ range }) =>
-            wrappedTerminalLinkRangeIntersectsBufferLine(range, bufferLineNumber),
-          );
-        if (links.length === 0) {
-          callback(undefined);
-          return;
-        }
-
-        callback(
-          links.map(({ match, range }) => ({
-            text: match.text,
-            range,
-            activate: (event: MouseEvent) => {
-              if (!isTerminalLinkActivation(event)) return;
-
-              const latestTerminal = terminalRef.current;
-              if (!latestTerminal) return;
-
-              if (match.kind === "url") {
-                if (!localApi) {
-                  writeSystemMessage(
-                    latestTerminal,
-                    "Opening links is unavailable in this browser.",
-                  );
-                  return;
-                }
-                const fallbackToBrowser = () => {
-                  void localApi.shell.openExternal(match.text).catch((error: unknown) => {
-                    writeSystemMessage(
-                      latestTerminal,
-                      error instanceof Error ? error.message : "Unable to open link",
-                    );
-                  });
-                };
-                void openTerminalLinkInPreview({
-                  url: match.text,
-                  threadRef,
-                  // oxlint-disable-next-line react/exhaustive-effect-dependencies -- this effect owns the xterm instance: it must rebuild only when the terminal identity changes (environmentId is part of it), and openPreview/threadRef are read lazily at link-click time, so adding them would tear the terminal down on a new callback identity
-                  openPreview,
-                  fallbackToBrowser,
-                  // Upstream added an explicit escape to the system browser.
-                  forceBrowser: event.metaKey || event.ctrlKey,
-                });
-                return;
-              }
-
-              const target = resolvePathLinkTarget(match.text, cwd);
-              void (async () => {
-                const result = await openTerminalPath(target);
-                if (result._tag === "Success" || isAtomCommandInterrupted(result)) {
-                  return;
-                }
-                const error = squashAtomCommandFailure(result);
-                writeSystemMessage(
-                  latestTerminal,
-                  error instanceof Error ? error.message : "Unable to open path",
-                );
-              })();
-            },
-          })),
-        );
+        const wrappedLine = collectWrappedTerminalLinkLine(bufferLineNumber, (index) => terminal.buffer.active.getLine(index));
+        if (!wrappedLine || terminalRef.current !== terminal) { callback(undefined); return; }
+        void (async () => {
+          const links = await Promise.all(extractTerminalLinks(wrappedLine.text).map(async (match) => {
+            let chosen = match;
+            if (match.kind === "path") {
+              const primary = await validateTerminalPath(match.text);
+              if (primary === "missing" && match.fallback) {
+                if (await validateTerminalPath(match.fallback.text) !== "exists") return null;
+                chosen = { ...match, ...match.fallback };
+              } else if (primary !== "exists") return null;
+            }
+            const range = resolveWrappedTerminalLinkRange(wrappedLine, chosen);
+            if (!wrappedTerminalLinkRangeIntersectsBufferLine(range, bufferLineNumber)) return null;
+            return { text: chosen.text, range, activate: (event: MouseEvent) => {
+              if (isTerminalLinkActivation(event)) void activateLink(chosen.text, event);
+            } };
+          }));
+          const current = collectWrappedTerminalLinkLine(bufferLineNumber, (index) => terminal.buffer.active.getLine(index));
+          if (terminalRef.current !== terminal || current?.text !== wrappedLine.text) { callback(undefined); return; }
+          callback(links.filter((link) => link !== null));
+        })().catch(() => callback(undefined));
       },
     });
 
     const inputDisposable = terminal.onData((data) => {
-      void (async () => {
-        const result = await writeTerminal(data);
-        if (result._tag === "Success" || isAtomCommandInterrupted(result)) {
-          return;
-        }
-        const error = squashAtomCommandFailure(result);
-        writeSystemMessage(
-          terminal,
-          error instanceof Error ? error.message : "Terminal write failed",
-        );
-      })();
+      void sendTerminalInput(data, m(msg("Terminal write failed")));
+    });
+    const binaryDisposable = terminal.onBinary((data) => {
+      void sendTerminalInput(data, m(msg("Terminal write failed")), "binary");
     });
 
     const selectionDisposable = terminal.onSelectionChange(() => {
@@ -934,30 +1074,15 @@ export function TerminalViewport({
       clearSelectionAction();
     });
 
-    const handleMouseUp = (event: MouseEvent) => {
-      const shouldHandle = shouldHandleTerminalSelectionMouseUp(
-        selectionGestureActiveRef.current,
-        event.button,
-      );
-      selectionGestureActiveRef.current = false;
-      if (!shouldHandle) {
-        return;
+    const handleContextMenu = (event: MouseEvent) => { void showTerminalContextMenu(event); };
+    const handleContextKey = (event: KeyboardEvent) => {
+      if (event.key === "ContextMenu" || (event.shiftKey && event.key === "F10")) {
+        event.stopPropagation();
+        openContextMenuFromKeyboard({ key: event.key, shiftKey: event.shiftKey, currentTarget: mount, preventDefault: () => event.preventDefault() });
       }
-      selectionPointerRef.current = { x: event.clientX, y: event.clientY };
-      const delay = terminalSelectionActionDelayForClickCount(event.detail);
-      selectionActionTimerRef.current = window.setTimeout(() => {
-        selectionActionTimerRef.current = null;
-        window.requestAnimationFrame(() => {
-          void showSelectionAction();
-        });
-      }, delay);
     };
-    const handlePointerDown = (event: PointerEvent) => {
-      clearSelectionAction();
-      selectionGestureActiveRef.current = event.button === 0;
-    };
-    window.addEventListener("mouseup", handleMouseUp);
-    mount.addEventListener("pointerdown", handlePointerDown);
+    mount.addEventListener("contextmenu", handleContextMenu);
+    mount.addEventListener("keydown", handleContextKey, true);
 
     const themeObserver = new MutationObserver(() => {
       const activeTerminal = terminalRef.current;
@@ -985,15 +1110,17 @@ export function TerminalViewport({
 
     return () => {
       window.clearTimeout(fitTimer);
+      unregisterFocus();
       inputDisposable.dispose();
+      binaryDisposable.dispose();
       selectionDisposable.dispose();
       terminalLinksDisposable.dispose();
       searchResultsDisposable.dispose();
       if (selectionActionTimerRef.current !== null) {
         window.clearTimeout(selectionActionTimerRef.current);
       }
-      window.removeEventListener("mouseup", handleMouseUp);
-      mount.removeEventListener("pointerdown", handlePointerDown);
+      mount.removeEventListener("contextmenu", handleContextMenu);
+      mount.removeEventListener("keydown", handleContextKey, true);
       themeObserver.disconnect();
       // Sessions persist across mounts, so an addon left loaded per mount is a
       // real leak — retract the handle and dispose both addons explicitly.
@@ -1017,6 +1144,8 @@ export function TerminalViewport({
       error: terminalError,
       status: terminalStatus,
       version: terminalVersion,
+      generation: terminalSession.output.generation,
+      resetVersion: terminalSession.output.resetVersion,
     };
     if (!terminal) {
       previousSessionRef.current = current;
@@ -1024,11 +1153,12 @@ export function TerminalViewport({
     }
 
     const previous = previousSessionRef.current;
-    if (current.version === previous.version) {
+    if (current.version === previous.version && current.error === previous.error) {
       return;
     }
 
     if (
+      current.generation === previous.generation && current.resetVersion === previous.resetVersion &&
       current.buffer.length >= previous.buffer.length &&
       current.buffer.startsWith(previous.buffer)
     ) {
@@ -1038,7 +1168,7 @@ export function TerminalViewport({
     }
     terminal.clearSelection();
 
-    if (current.error !== null && current.error !== previous.error) {
+    if (current.error !== null && (current.error !== previous.error || current.generation !== previous.generation || current.resetVersion !== previous.resetVersion || !current.buffer.startsWith(previous.buffer))) {
       writeSystemMessage(terminal, current.error);
     }
 
@@ -1052,7 +1182,7 @@ export function TerminalViewport({
       hasHandledExitRef.current = true;
       writeSystemMessage(
         terminal,
-        current.status === "closed" ? "Terminal closed" : "Process exited",
+        current.status === "closed" ? m(msg("Terminal closed")) : m(msg("Process exited")),
       );
       window.setTimeout(() => {
         if (hasHandledExitRef.current) {
@@ -1067,7 +1197,7 @@ export function TerminalViewport({
       });
     }
     previousSessionRef.current = current;
-  }, [autoFocus, terminalBuffer, terminalError, terminalStatus, terminalVersion]);
+  }, [autoFocus, terminalBuffer, terminalError, terminalStatus, terminalVersion, terminalSession.output.generation, terminalSession.output.resetVersion]);
 
   useEffect(() => {
     if (!autoFocus) return;
@@ -1161,17 +1291,19 @@ interface TerminalPlacementOption {
   readonly Icon: (props: { className?: string }) => ReactNode;
 }
 
-const TERMINAL_PLACEMENT_OPTIONS: ReadonlyArray<TerminalPlacementOption> = [
-  { value: "bottom", label: "Dock Terminal to Bottom", Icon: SidebarBottomFilled },
-  { value: "right", label: "Dock Terminal to Right", Icon: SidebarRightFilled },
-  { value: "floating", label: "Float Terminal", Icon: FullFilled },
-];
+function terminalPlacementOptions(): ReadonlyArray<TerminalPlacementOption> {
+  return [
+  { value: "bottom", label: m(msg("Dock Terminal to Bottom")), Icon: SidebarBottomFilled },
+  { value: "right", label: m(msg("Dock Terminal to Right")), Icon: SidebarRightFilled },
+  { value: "floating", label: m(msg("Float Terminal")), Icon: FullFilled },
+  ];
+}
 
 /** Every rendered placement button must actually move the terminal. */
 export function visibleTerminalPlacementOptions(
   placement: TerminalPlacement,
 ): ReadonlyArray<TerminalPlacementOption> {
-  return TERMINAL_PLACEMENT_OPTIONS.filter((option) => option.value !== placement);
+  return terminalPlacementOptions().filter((option) => option.value !== placement);
 }
 
 function TerminalPlacementControls({
@@ -1538,7 +1670,8 @@ function TerminalFindBar({
   const hasMatches = results.resultCount > 0;
   const stepDisabled = !hasQuery || !hasMatches;
   // A disabled control always states why, or it reads as a broken button.
-  const stepSuffix = !hasQuery ? " (Type to Search)" : hasMatches ? "" : " (No Matches)";
+  const previousMatchLabel = !hasQuery ? m(msg("Previous Match (Type to Search)")) : hasMatches ? m(msg("Previous Match")) : m(msg("Previous Match (No Matches)"));
+  const nextMatchLabel = !hasQuery ? m(msg("Next Match (Type to Search)")) : hasMatches ? m(msg("Next Match")) : m(msg("Next Match (No Matches)"));
   const countLabel = !hasQuery
     ? ""
     : hasMatches
@@ -1557,8 +1690,8 @@ function TerminalFindBar({
           value={query}
           spellCheck={false}
           autoComplete="off"
-          aria-label="Find in Terminal"
-          placeholder="Find"
+          aria-label={m(msg("Find in Terminal"))}
+          placeholder={m(msg("Find"))}
           className="h-5 w-36 border-0 bg-transparent p-0 text-[11px] text-foreground outline-none placeholder:text-muted-foreground"
           onChange={(event) => setQuery(event.target.value)}
           onKeyDown={(event) => {
@@ -1592,7 +1725,7 @@ function TerminalFindBar({
             terminalChromeButtonClass(size, { active: caseSensitive }),
             "text-[10px] font-semibold leading-none",
           )}
-          label="Match Case"
+          label={m(msg("Match Case"))}
           pressed={caseSensitive}
           onClick={() => setCaseSensitive((value) => !value)}
         >
@@ -1600,7 +1733,7 @@ function TerminalFindBar({
         </TerminalActionButton>
         <TerminalActionButton
           className={terminalChromeButtonClass(size, { disabled: stepDisabled })}
-          label={`Previous Match${stepSuffix}`}
+          label={previousMatchLabel}
           disabled={stepDisabled}
           onClick={() => step("previous")}
         >
@@ -1608,7 +1741,7 @@ function TerminalFindBar({
         </TerminalActionButton>
         <TerminalActionButton
           className={terminalChromeButtonClass(size, { disabled: stepDisabled })}
-          label={`Next Match${stepSuffix}`}
+          label={nextMatchLabel}
           disabled={stepDisabled}
           onClick={() => step("next")}
         >
@@ -1648,6 +1781,8 @@ export default function ThreadTerminalDrawer({
   terminalLabelsById,
   terminalLaunchLocationsById,
 }: ThreadTerminalDrawerProps) {
+  const gt = useGT();
+  const messages = useMessages();
   // "floating" shares the panel layout (fill the container, no self-resize);
   // only the ownership attribute differs, so the store can tell them apart.
   const terminalPlacement = usePillNavPreferences((state) => state.prefs.terminalPlacement);
@@ -1855,10 +1990,10 @@ export default function ThreadTerminalDrawer({
   const terminalLabelById = useMemo(() => {
     const next = new Map<string, string>();
     for (const terminalId of normalizedTerminalIds) {
-      next.set(terminalId, terminalLabelsById?.get(terminalId) ?? getTerminalLabel(terminalId));
+      next.set(terminalId, terminalLabelsById?.get(terminalId) ?? getTerminalLabel(terminalId, messages));
     }
     return next;
-  }, [normalizedTerminalIds, terminalLabelsById]);
+  }, [normalizedTerminalIds, terminalLabelsById, messages]);
   const resolveTerminalLaunchLocation = useCallback(
     (terminalId: string): TerminalLaunchLocation => {
       return (
@@ -1872,24 +2007,24 @@ export default function ThreadTerminalDrawer({
     [cwd, runtimeEnv, terminalLaunchLocationsById, worktreePath],
   );
   const splitTerminalActionLabel = hasReachedSplitLimit
-    ? `Split Terminal Horizontally (max ${MAX_TERMINALS_PER_GROUP} per group)`
+    ? gt`Split Terminal Horizontally (max ${{ max: MAX_TERMINALS_PER_GROUP }} per group)`
     : splitShortcutLabel
-      ? `Split Terminal Horizontally (${splitShortcutLabel})`
-      : "Split Terminal Horizontally";
+      ? gt`Split Terminal Horizontally (${{ shortcut: splitShortcutLabel }})`
+      : gt`Split Terminal Horizontally`;
   const splitTerminalVerticalActionLabel = hasReachedSplitLimit
-    ? `Split Terminal Vertically (max ${MAX_TERMINALS_PER_GROUP} per group)`
+    ? gt`Split Terminal Vertically (max ${{ max: MAX_TERMINALS_PER_GROUP }} per group)`
     : splitVerticalShortcutLabel
-      ? `Split Terminal Vertically (${splitVerticalShortcutLabel})`
-      : "Split Terminal Vertically";
+      ? gt`Split Terminal Vertically (${{ shortcut: splitVerticalShortcutLabel }})`
+      : gt`Split Terminal Vertically`;
   const newTerminalActionLabel = newShortcutLabel
-    ? `New Terminal (${newShortcutLabel})`
-    : "New Terminal";
+    ? gt`New Terminal (${{ shortcut: newShortcutLabel }})`
+    : gt`New Terminal`;
   const closeTerminalActionLabel = closeShortcutLabel
-    ? `Close Terminal (${closeShortcutLabel})`
-    : "Close Terminal";
+    ? gt`Close Terminal (${{ shortcut: closeShortcutLabel }})`
+    : gt`Close Terminal`;
   const findTerminalActionLabel = findOpen
-    ? "Hide Find"
-    : `Find in Terminal (${terminalFindShortcutLabel()})`;
+    ? gt`Hide Find`
+    : gt`Find in Terminal (${{ shortcut: terminalFindShortcutLabel() }})`;
   const onSplitTerminalAction = useCallback(() => {
     if (hasReachedSplitLimit) return;
     onSplitTerminal();
@@ -1903,7 +2038,7 @@ export default function ThreadTerminalDrawer({
   }, [onNewTerminal]);
   const confirmCloseTerminal = useCallback(
     (terminalId: string) => {
-      const label = terminalLabelById.get(terminalId) ?? getTerminalLabel(terminalId);
+      const label = terminalLabelById.get(terminalId) ?? getTerminalLabel(terminalId, m);
       void confirmTerminalClose([label]).then((confirmed) => {
         if (confirmed) onCloseTerminal(terminalId);
       });
@@ -2027,11 +2162,12 @@ export default function ThreadTerminalDrawer({
       >
         {!isPanel ? (
           <div
-            className="absolute inset-x-0 top-0 z-20 h-1.5 cursor-row-resize"
+            className="absolute inset-x-0 top-0 z-20 h-1.5 cursor-row-resize touch-none any-pointer-coarse:h-4"
             onPointerDown={handleResizePointerDown}
             onPointerMove={handleResizePointerMove}
             onPointerUp={handleResizePointerEnd}
             onPointerCancel={handleResizePointerEnd}
+            onLostPointerCapture={handleResizePointerEnd}
           />
         ) : null}
         {/* Placement stays reachable with zero sessions. Without it, closing the
@@ -2047,7 +2183,7 @@ export default function ThreadTerminalDrawer({
           </div>
         </div>
         <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-3 px-4 py-6 text-center text-sm text-muted-foreground">
-          <p>No terminal sessions for this thread yet.</p>
+          <p>{m(msg("No terminal sessions for this thread yet."))}</p>
           <Button size="xs" variant="outline" onClick={onNewTerminalAction}>
             {newTerminalActionLabel}
           </Button>
@@ -2070,11 +2206,12 @@ export default function ThreadTerminalDrawer({
     >
       {!isPanel ? (
         <div
-          className="absolute inset-x-0 top-0 z-20 h-1.5 cursor-row-resize"
+          className="absolute inset-x-0 top-0 z-20 h-1.5 cursor-row-resize touch-none any-pointer-coarse:h-4"
           onPointerDown={handleResizePointerDown}
           onPointerMove={handleResizePointerMove}
           onPointerUp={handleResizePointerEnd}
           onPointerCancel={handleResizePointerEnd}
+            onLostPointerCapture={handleResizePointerEnd}
         />
       ) : null}
 
@@ -2149,7 +2286,7 @@ export default function ThreadTerminalDrawer({
                           ? "border-border"
                           : "border-border/70"
                       }`}
-                      onMouseDown={() => {
+                      onPointerDownCapture={() => {
                         if (terminalId !== resolvedActiveTerminalId) {
                           onActiveTerminalChange(terminalId);
                         }
@@ -2161,7 +2298,7 @@ export default function ThreadTerminalDrawer({
                           threadRef={threadRef}
                           threadId={threadId}
                           terminalId={terminalId}
-                          terminalLabel={terminalLabelById.get(terminalId) ?? "Terminal"}
+                          terminalLabel={terminalLabelById.get(terminalId) ?? gt`Terminal`}
                           cwd={terminalLaunchLocation.cwd}
                           {...(terminalLaunchLocation.worktreePath !== undefined
                             ? { worktreePath: terminalLaunchLocation.worktreePath }
@@ -2192,7 +2329,7 @@ export default function ThreadTerminalDrawer({
                   threadRef={threadRef}
                   threadId={threadId}
                   terminalId={resolvedActiveTerminalId}
-                  terminalLabel={terminalLabelById.get(resolvedActiveTerminalId) ?? "Terminal"}
+                  terminalLabel={terminalLabelById.get(resolvedActiveTerminalId) ?? gt`Terminal`}
                   cwd={activeTerminalLaunchLocation.cwd}
                   {...(activeTerminalLaunchLocation.worktreePath !== undefined
                     ? { worktreePath: activeTerminalLaunchLocation.worktreePath }
@@ -2220,13 +2357,13 @@ export default function ThreadTerminalDrawer({
                   22px row forced them to stretch to 20x21 — not a square, not a
                   pill. Height follows the control, never the other way round. */}
               <div className="flex h-6 items-center justify-between gap-1 border-b border-border/70 px-0.5">
-                <div className="inline-flex items-center gap-0.5">
+                <div className="inline-flex items-center gap-0.5 any-pointer-coarse:relative any-pointer-coarse:z-30">
                   <TerminalPlacementSlot
                     placement={terminalPlacement}
                     onChange={setTerminalPlacement}
                   />
                 </div>
-                <div className="inline-flex items-center gap-0.5">
+                <div className="inline-flex items-center gap-0.5 any-pointer-coarse:relative any-pointer-coarse:z-30">
                   {/* No Close here: every session row below carries its own
                       close, so a header close would be the same action twice. */}
                   <TerminalChromeActions
@@ -2269,11 +2406,14 @@ export default function ThreadTerminalDrawer({
                         {terminalGroup.terminalIds.map((terminalId) => {
                           const isActive = terminalId === resolvedActiveTerminalId;
                           const closeTerminalLabel = `Close ${
-                            terminalLabelById.get(terminalId) ?? "Terminal"
+                            terminalLabelById.get(terminalId) ?? gt`Terminal`
                           }${isActive && closeShortcutLabel ? ` (${closeShortcutLabel})` : ""}`;
                           return (
                             <div
                               key={terminalId}
+                              onClick={(event) => {
+                                if (event.target === event.currentTarget) onActiveTerminalChange(terminalId);
+                              }}
                               // Rounded-full, like everything else in this chrome.
                               // A 4px-radius chip next to round pills was the
                               // last square corner in the surface.
@@ -2290,7 +2430,7 @@ export default function ThreadTerminalDrawer({
                               >
                                 <Code1Filled className="size-3 shrink-0" />
                                 <span className="truncate">
-                                  {terminalLabelById.get(terminalId) ?? "Terminal"}
+                                  {terminalLabelById.get(terminalId) ?? gt`Terminal`}
                                 </span>
                               </button>
                               {normalizedTerminalIds.length > 1 && (

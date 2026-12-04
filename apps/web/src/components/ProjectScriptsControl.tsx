@@ -1,8 +1,8 @@
-import type {
-  ProjectScript,
-  ProjectScriptIcon,
-  ResolvedKeybindingsConfig,
-  T3ProjectFileScript,
+import {
+  type ProjectScript,
+  type ProjectScriptIcon,
+  type ResolvedKeybindingsConfig,
+  type T3ProjectFileScript,
 } from "@t3tools/contracts";
 import {
   isAtomCommandInterrupted,
@@ -19,6 +19,7 @@ import {
   ScanFilled,
   Setting3Filled,
 } from "@aliimam/icons";
+import { useGT } from "gt-react";
 import React, {
   type FormEvent,
   forwardRef,
@@ -122,6 +123,7 @@ export interface NewProjectScriptInput {
   waitForSetup: boolean;
   /** Run when the thread settles (upstream); the editor keeps an edited script's value. */
   runOnSettle: boolean;
+  stopOnSettle?: boolean;
   keybinding: string | null;
   /** Optional URL to open in the in-app preview when this script runs. */
   previewUrl: string | null;
@@ -146,6 +148,7 @@ interface ProjectScriptsControlProps {
   onUpdateScript: (
     scriptId: string,
     input: NewProjectScriptInput,
+    retryingCreation?: boolean,
   ) => Promise<ProjectScriptActionResult>;
   onDeleteScript: (scriptId: string) => Promise<ProjectScriptActionResult>;
   /** render one direct button per script (right-click edits) instead of split button + menu */
@@ -195,6 +198,7 @@ const ProjectScriptsControl = forwardRef<ProjectScriptsControlHandle, ProjectScr
     },
     ref,
   ) {
+    const gt = useGT();
     const addScriptFormId = React.useId();
     const [editingScriptId, setEditingScriptId] = useState<string | null>(null);
     const [dialogOpen, setDialogOpen] = useState(false);
@@ -208,6 +212,7 @@ const ProjectScriptsControl = forwardRef<ProjectScriptsControlHandle, ProjectScr
     const [autoOpenPreview, setAutoOpenPreview] = useState(false);
     const [validationError, setValidationError] = useState<string | null>(null);
     const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
+    const editorRequestIdRef = React.useRef(0);
 
     const primaryScript = useMemo(() => {
       if (preferredScriptId) {
@@ -280,6 +285,8 @@ const ProjectScriptsControl = forwardRef<ProjectScriptsControlHandle, ProjectScr
           waitForSetup: false,
           runOnSettle:
             scripts.find((script) => script.id === editingScriptId)?.runOnSettle ?? false,
+          stopOnSettle:
+            scripts.find((script) => script.id === editingScriptId)?.stopOnSettle ?? false,
           keybinding: keybindingRule?.key ?? null,
           previewUrl: trimmedPreviewUrl.length > 0 ? trimmedPreviewUrl : null,
           autoOpenPreview: trimmedPreviewUrl.length > 0 ? autoOpenPreview : false,
@@ -323,6 +330,7 @@ const ProjectScriptsControl = forwardRef<ProjectScriptsControlHandle, ProjectScr
     };
 
     const openAddDialog = () => {
+      editorRequestIdRef.current += 1;
       setEditingScriptId(null);
       setName("");
       setCommand("");
@@ -339,6 +347,7 @@ const ProjectScriptsControl = forwardRef<ProjectScriptsControlHandle, ProjectScr
     useImperativeHandle(ref, () => ({ openAddDialog }), [openAddDialog]);
 
     const openEditDialog = (script: ProjectScript) => {
+      editorRequestIdRef.current += 1;
       onRequestMenuClose?.();
       setEditingScriptId(script.id);
       setName(script.name);
@@ -363,6 +372,7 @@ const ProjectScriptsControl = forwardRef<ProjectScriptsControlHandle, ProjectScr
     }, [editingScriptId, onDeleteScript]);
 
     const importFileScript = async (fileScript: T3ProjectFileScript) => {
+      const requestId = ++editorRequestIdRef.current;
       const payload: NewProjectScriptInput = {
         name: fileScript.name,
         command: fileScript.command,
@@ -370,6 +380,7 @@ const ProjectScriptsControl = forwardRef<ProjectScriptsControlHandle, ProjectScr
         runOnWorktreeCreate: fileScript.runOnWorktreeCreate ?? false,
         waitForSetup: fileScript.runOnWorktreeCreate === true && fileScript.async === false,
         runOnSettle: fileScript.runOnSettle ?? false,
+        stopOnSettle: fileScript.stopOnSettle ?? false,
         keybinding: null,
         previewUrl: fileScript.previewUrl ?? null,
         autoOpenPreview: fileScript.previewUrl ? (fileScript.autoOpenPreview ?? false) : false,
@@ -384,6 +395,16 @@ const ProjectScriptsControl = forwardRef<ProjectScriptsControlHandle, ProjectScr
           // Surface the failure through the regular add dialog, prefilled so
           // the user can adjust the checked-in declaration and retry.
           const error = squashAtomCommandFailure(result);
+          if (requestId !== editorRequestIdRef.current) {
+            toastManager.add(
+              stackedThreadToast({
+                type: "error",
+                title: `Failed to import ${fileScript.name}.`,
+                ...(error instanceof Error ? { description: error.message } : {}),
+              }),
+            );
+            return;
+          }
           setEditingScriptId(null);
           setName(payload.name);
           setCommand(payload.command);
@@ -626,7 +647,7 @@ const ProjectScriptsControl = forwardRef<ProjectScriptsControlHandle, ProjectScr
         ) : importableScripts.length > 0 ? (
           <Menu highlightItemOnHover={false}>
             <MenuTrigger
-              render={<Button size="xs" variant="outline" aria-label="Project actions" />}
+              render={<Button size="xs" variant="outline" aria-label={gt`Project actions`} />}
             >
               <PlusIcon className="size-3.5" />
               <span className="sr-only @3xl/header-actions:not-sr-only @3xl/header-actions:ml-0.5">
