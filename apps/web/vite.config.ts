@@ -157,7 +157,8 @@ const browserTestProject = {
     include: ["src/**/*.browser.test.{ts,tsx}"],
     hookTimeout: 15_000,
     testTimeout: 15_000,
-    setupFiles: ["./test/browserSetup.ts"],
+    // ── Marcode fork seam ── hides the floating pill nav from upstream's unstyled browser tests.
+    setupFiles: ["./test/browserSetup.ts", "./test/marcodeBrowserSetup.ts"],
     api: { port: browserTestApiPort, strictPort: false },
     browser: {
       enabled: true,
