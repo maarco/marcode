@@ -445,8 +445,8 @@ function ConfiguredSettingsNotificationsRouteScreen() {
     }
 
     Dialog.alert(
-    gt`Disable notifications`,
-    gt`Open system Settings to disable notifications for ${{ product: "Marcode" }}.`,
+      gt`Disable notifications`,
+      gt`Open system Settings to disable notifications for ${{ product: "Marcode" }}.`,
       [
         { text: gt`Cancel`, style: "cancel" },
         { text: gt`Open Settings`, onPress: () => void Linking.openSettings() },

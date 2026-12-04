@@ -209,7 +209,9 @@ async function runDevCleanup({ desktopDir, recordedPid, psCommand }) {
     recordedPid,
     spawnSync: (command, args) => {
       if (command === "ps") {
-        return psCommand === null ? { status: 1, stdout: "" } : { status: 0, stdout: `${psCommand}\n` };
+        return psCommand === null
+          ? { status: 1, stdout: "" }
+          : { status: 0, stdout: `${psCommand}\n` };
       }
       pkillCalls.push([command, ...args]);
       return { status: 0, stdout: "" };

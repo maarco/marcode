@@ -1409,7 +1409,10 @@ const ConversationTimeline = memo(function ConversationTimeline({
       <>
         {activityAnnouncer}
         <div
-          className={cn("relative flex h-full min-h-0 items-center justify-center ps-(--chat-lane-inset-start) pe-(--chat-lane-inset-end)", hideEmptyPlaceholder && (emptyPlaceholderClassName ?? "bg-background"))}
+          className={cn(
+            "relative flex h-full min-h-0 items-center justify-center ps-(--chat-lane-inset-start) pe-(--chat-lane-inset-end)",
+            hideEmptyPlaceholder && (emptyPlaceholderClassName ?? "bg-background"),
+          )}
           data-timeline-loading={hideEmptyPlaceholder ? "true" : undefined}
           style={{ paddingBottom: hideEmptyPlaceholder ? undefined : emptyPlaceholderInset }}
         >

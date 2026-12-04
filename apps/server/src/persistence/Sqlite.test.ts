@@ -242,9 +242,13 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("layerCliConfig",
         yield* sql`INSERT INTO effect_sql_migrations (migration_id, name) VALUES (9000, 'MarcodeFutureMigration')`;
       }).pipe(Effect.provide(NodeSqliteClient.layer({ filename: dbPath })));
       yield* ownT3Home();
-      const opened = yield* Effect.void.pipe(Effect.provide(SqlitePersistence.layerCliConfig), Effect.result);
+      const opened = yield* Effect.void.pipe(
+        Effect.provide(SqlitePersistence.layerCliConfig),
+        Effect.result,
+      );
       assert.equal(opened._tag, "Failure");
-      if (opened._tag === "Failure") assert.instanceOf(opened.failure, SqlitePersistence.ServerOwnsDatabaseError);
+      if (opened._tag === "Failure")
+        assert.instanceOf(opened.failure, SqlitePersistence.ServerOwnsDatabaseError);
       assert.equal(yield* latestRecordedMigrationId, 9000);
     }).pipe(Effect.scoped, Effect.provide(layerT3Home)),
   );

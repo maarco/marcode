@@ -82,17 +82,29 @@ it.layer(NodeServices.layer)("service preflight database", (it) => {
       // A high Marcode entry does not prevent startup from filling missing lower IDs.
       const holes = path.join(path.dirname(databasePath), "holes.sqlite");
       const holesDb = new NodeSqlite.DatabaseSync(holes);
-      holesDb.exec("CREATE TABLE effect_sql_migrations (migration_id INTEGER PRIMARY KEY, name TEXT)");
+      holesDb.exec(
+        "CREATE TABLE effect_sql_migrations (migration_id INTEGER PRIMARY KEY, name TEXT)",
+      );
       const insertHole = holesDb.prepare("INSERT INTO effect_sql_migrations VALUES (?, ?)");
-      for (const [id, name] of migrationManifest.filter(([id]) => id < 56)) insertHole.run(id, name);
+      for (const [id, name] of migrationManifest.filter(([id]) => id < 56))
+        insertHole.run(id, name);
       const [knownId, knownName] = migrationManifest.find(([id]) => id === 128)!;
       insertHole.run(knownId, knownName);
-      expect(runServicePreflight({ databasePath: holes, launcherProtocol: SERVICE_LAUNCHER_PROTOCOL }).status).toBe("ready");
+      expect(
+        runServicePreflight({ databasePath: holes, launcherProtocol: SERVICE_LAUNCHER_PROTOCOL })
+          .status,
+      ).toBe("ready");
       insertHole.run(9000, "UnknownMarcodeMigration");
-      expect(runServicePreflight({ databasePath: holes, launcherProtocol: SERVICE_LAUNCHER_PROTOCOL }).status).toBe("blocked");
+      expect(
+        runServicePreflight({ databasePath: holes, launcherProtocol: SERVICE_LAUNCHER_PROTOCOL })
+          .status,
+      ).toBe("blocked");
       holesDb.prepare("DELETE FROM effect_sql_migrations WHERE migration_id = 9000").run();
       insertHole.run(56, "WrongMigration");
-      expect(runServicePreflight({ databasePath: holes, launcherProtocol: SERVICE_LAUNCHER_PROTOCOL }).status).toBe("blocked");
+      expect(
+        runServicePreflight({ databasePath: holes, launcherProtocol: SERVICE_LAUNCHER_PROTOCOL })
+          .status,
+      ).toBe("blocked");
       holesDb.close();
 
       const newerId = Math.max(...migrationManifest.map(([id]) => id)) + 1;

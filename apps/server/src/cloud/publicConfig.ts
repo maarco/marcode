@@ -157,9 +157,12 @@ function validateHostedAppUrl(value: string) {
 }
 
 function makePublicValueConfig(name: string, fallback: string) {
-  const runtimeConfig = name === "MARCODE_HOSTED_APP_URL"
-    ? Config.NonEmptyString(name).pipe(Config.orElse(() => Config.NonEmptyString("T3CODE_HOSTED_APP_URL")))
-    : Config.NonEmptyString(name);
+  const runtimeConfig =
+    name === "MARCODE_HOSTED_APP_URL"
+      ? Config.NonEmptyString(name).pipe(
+          Config.orElse(() => Config.NonEmptyString("T3CODE_HOSTED_APP_URL")),
+        )
+      : Config.NonEmptyString(name);
   return (fallback ? runtimeConfig.pipe(Config.withDefault(fallback)) : runtimeConfig).pipe(
     Config.map((value) => value.trim()),
   );
