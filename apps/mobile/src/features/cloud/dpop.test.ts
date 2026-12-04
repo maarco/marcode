@@ -84,7 +84,7 @@ describe("mobile DPoP", () => {
       secureStore.clear();
       const other = yield* loadOrCreateDpopProofKeyPair();
       secureStore.set(
-        "t3code.cloud.dpop-proof-key",
+        "marcode.cloud.dpop-proof-key",
         JSON.stringify({ ...privateJwk, x: other.publicJwk.x, y: other.publicJwk.y }),
       );
 
@@ -110,7 +110,7 @@ describe("mobile DPoP", () => {
   ])("rejects a persisted key with a $length coordinate", ({ x }) =>
     Effect.gen(function* () {
       secureStore.set(
-        "t3code.cloud.dpop-proof-key",
+        "marcode.cloud.dpop-proof-key",
         JSON.stringify({ ...privateJwkWithZeroEndedX, x: x.toString("base64url") }),
       );
 

@@ -141,9 +141,10 @@ function getAppStateFromPath(path: string, options: Parameters<typeof getStateFr
 const appLinking = {
   prefixes: [
     Linking.createURL("/"),
-    "t3code://",
-    "t3code-dev://",
-    "t3code-preview://",
+    // Marcode fork seam: Marcode builds register the marcode schemes (app.config.ts).
+    "marcode://",
+    "marcode-dev://",
+    "marcode-preview://",
     DEFAULT_HOSTED_APP_URL,
   ],
   config: { initialRouteName: "Home" },
