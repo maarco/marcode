@@ -1,7 +1,13 @@
 import { useAtomValue } from "@effect/atom-react";
+import { useRouter } from "@tanstack/react-router";
 import { useEffect, type CSSProperties } from "react";
 
-import { resolveShortcutCommand } from "../keybindings";
+import { isSidebarToggleShortcut } from "../keybindings";
+import { isPreviewFocused } from "../lib/previewFocus";
+import { isTerminalFocused } from "../lib/terminalFocus";
+import { isRightPanelOpen, selectActiveRightPanel, useRightPanelStore } from "../rightPanelStore";
+import { selectThreadTerminalUiState, useTerminalUiStateStore } from "../terminalUiStateStore";
+import { resolveThreadRouteRef } from "../threadRoutes";
 import { primaryServerKeybindingsAtom } from "../state/server";
 import ThreadSidebar from "./Sidebar";
 import type { SidebarRouteReveal } from "./sidebar/routeReveal";
@@ -36,6 +42,7 @@ export function MarcodeSidebarShell(props: MarcodeSidebarShellProps) {
       aria-label="Threads"
       {...(props.style ? { style: props.style } : {})}
       resizable={{
+        collapseOnResize: true,
         maxWidth: props.sidebarMaximumWidth,
         minWidth: props.sidebarMinimumWidth,
         shouldAcceptWidth: ({ currentWidth, nextWidth, wrapper }) =>
@@ -55,6 +62,7 @@ export function MarcodeSidebarShell(props: MarcodeSidebarShellProps) {
 export function MarcodeSidebarControl() {
   const keybindings = useAtomValue(primaryServerKeybindingsAtom);
   const { toggleSidebar } = useSidebar();
+  const router = useRouter();
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -65,14 +73,37 @@ export function MarcodeSidebarControl() {
       ) {
         return;
       }
-      if (resolveShortcutCommand(event, keybindings) !== "sidebar.toggle") return;
+      const routeThreadRef = resolveThreadRouteRef(router.state.matches.at(-1)?.params ?? {});
+      const routePanelsOpen = routeThreadRef
+        ? {
+            terminalOpen: selectThreadTerminalUiState(
+              useTerminalUiStateStore.getState().terminalUiStateByThreadKey,
+              routeThreadRef,
+            ).terminalOpen,
+            previewOpen:
+              selectActiveRightPanel(useRightPanelStore.getState().byThreadKey, routeThreadRef) ===
+              "preview",
+            rightPanelOpen: isRightPanelOpen(routeThreadRef),
+          }
+        : { terminalOpen: false, previewOpen: false, rightPanelOpen: false };
+      if (
+        !isSidebarToggleShortcut(event, keybindings, {
+          context: {
+            terminalFocus: isTerminalFocused(),
+            previewFocus: isPreviewFocused(),
+            ...routePanelsOpen,
+            usagePageOpen: router.state.location.pathname === "/usage",
+          },
+        })
+      )
+        return;
       event.preventDefault();
       event.stopPropagation();
       toggleSidebar();
     };
     window.addEventListener("keydown", onKeyDown, true);
     return () => window.removeEventListener("keydown", onKeyDown, true);
-  }, [keybindings, toggleSidebar]);
+  }, [keybindings, router, toggleSidebar]);
 
   useEffect(() => {
     const onToggle = () => toggleSidebar();

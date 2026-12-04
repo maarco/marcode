@@ -1,4 +1,5 @@
 import { PullRequestGlyph } from "~/components/pullRequest/pullRequestIcons";
+import { msg, useMessages } from "gt-react";
 import {
   Bot,
   Smartphone,
@@ -38,13 +39,13 @@ import { Tooltip, TooltipPopup, TooltipTrigger } from "~/components/ui/tooltip";
 /** Reasons shown by the Marcode launcher when an upstream surface is unavailable. */
 const SURFACE_DISABLED_REASONS = {
   browser: "Browser previews are only available in the Marcode desktop app.",
-  terminal: "Terminal surfaces are only available from a project thread.",
-  diff: "Diff is only available for server threads in Git repositories.",
-  pullRequest: "This thread's branch has no pull request yet.",
-  pullRequests: "No linked pull requests are available for this thread.",
-  device: "Devices are only available from a thread.",
-  agents: "Agents are only available from a thread.",
-  sideChat: "Side chats start after the first message.",
+  terminal: msg("Terminal surfaces are only available from a project thread."),
+  diff: msg("Diff is only available for server threads in Git repositories."),
+  pullRequest: msg("This thread's branch has no pull request yet."),
+  pullRequests: msg("No linked pull requests are available for this thread."),
+  device: msg("Devices are only available from a thread."),
+  agents: msg("Agents are only available from a thread."),
+  sideChat: msg("Side chats start after the first message."),
 } as const;
 
 /** Overlays that must win over the launcher's letter shortcuts. */
@@ -165,67 +166,68 @@ export function MarcodeRightPanelAddMenu(props: {
   agentsAvailable?: boolean;
   deviceAvailable: boolean;
 }) {
+  const messages = useMessages();
   const { triggerHandle } = props;
   const [uncontrolledOpen, setUncontrolledOpen] = useState(false);
   const open = props.open ?? uncontrolledOpen;
   const setOpen = props.onOpenChange ?? setUncontrolledOpen;
   const actions = [
     {
-      label: "Browser",
+      label: msg("Browser"),
       icon: Globe2,
       shortcut: "B",
       available: props.browserAvailable,
-      disabledReason: SURFACE_DISABLED_REASONS.browser,
+      disabledReason: messages(SURFACE_DISABLED_REASONS.browser),
       onClick: props.onAddBrowser,
     },
     {
-      label: "Terminal",
+      label: msg("Terminal"),
       icon: TerminalSquare,
       shortcut: "T",
       available: props.terminalAvailable,
-      disabledReason: SURFACE_DISABLED_REASONS.terminal,
+      disabledReason: messages(SURFACE_DISABLED_REASONS.terminal),
       onClick: props.onAddTerminal,
     },
     {
-      label: "Diff",
+      label: msg("Diff"),
       icon: FileDiff,
       shortcut: "D",
       available: props.diffAvailable,
-      disabledReason: SURFACE_DISABLED_REASONS.diff,
+      disabledReason: messages(SURFACE_DISABLED_REASONS.diff),
       onClick: props.onAddDiff,
     },
     {
-      label: "Pull request",
+      label: msg("Pull request"),
       icon: PullRequestGlyph.pullRequest,
       shortcut: "P",
       available: props.pullRequestAvailable,
-      disabledReason: SURFACE_DISABLED_REASONS.pullRequest,
+      disabledReason: messages(SURFACE_DISABLED_REASONS.pullRequest),
       onClick: props.onAddPullRequest,
     },
     {
-      label: "Linked pull requests",
+      label: msg("Linked pull requests"),
       icon: PullRequestGlyph.pullRequest,
       shortcut: "L",
       available: props.pullRequestsAvailable,
-      disabledReason: SURFACE_DISABLED_REASONS.pullRequests,
+      disabledReason: messages(SURFACE_DISABLED_REASONS.pullRequests),
       onClick: props.onAddPullRequests,
     },
     {
-      label: "Device",
+      label: msg("Device"),
       icon: Smartphone,
       shortcut: "V",
       available: props.deviceAvailable,
-      disabledReason: SURFACE_DISABLED_REASONS.device,
+      disabledReason: messages(SURFACE_DISABLED_REASONS.device),
       onClick: props.onAddDevice,
     },
     ...(props.onAddAgents
       ? [
           {
-            label: "Agents",
+            label: msg("Agents"),
             icon: Bot,
             shortcut: "A",
             available: props.agentsAvailable === true,
-            disabledReason: SURFACE_DISABLED_REASONS.agents,
+            disabledReason: messages(SURFACE_DISABLED_REASONS.agents),
             onClick: props.onAddAgents,
           },
         ]
@@ -233,11 +235,12 @@ export function MarcodeRightPanelAddMenu(props: {
     ...(props.onAddSideChat
       ? [
           {
-            label: "Side chat",
+            label: msg("Side chat"),
             icon: MessagesSquare,
             shortcut: "S",
             available: props.sideChatAvailable === true && !props.sideChatDisabledReason,
-            disabledReason: props.sideChatDisabledReason ?? SURFACE_DISABLED_REASONS.sideChat,
+            disabledReason:
+              props.sideChatDisabledReason ?? messages(SURFACE_DISABLED_REASONS.sideChat),
             onClick: props.onAddSideChat,
           },
         ]
@@ -284,9 +287,9 @@ export function MarcodeRightPanelAddMenu(props: {
           // arrow reveals the profiles. The choice lives at open time because
           // a tab's profile is fixed then — Electron only honours a partition
           // before attach.
-          if (action.label === "Browser" && action.available) {
+          if (action.shortcut === "B" && action.available) {
             return (
-              <MenuSub key={action.label}>
+              <MenuSub key={action.shortcut}>
                 <MenuSubTrigger
                   className="[&>svg:last-child]:ms-0"
                   aria-keyshortcuts={action.shortcut}
@@ -306,7 +309,7 @@ export function MarcodeRightPanelAddMenu(props: {
                   }}
                 >
                   <Icon />
-                  {action.label}
+                  {messages(action.label)}
                   <MenuShortcut>{action.shortcut}</MenuShortcut>
                 </MenuSubTrigger>
                 <MenuSubPopup className="min-w-40 max-w-56">
@@ -321,14 +324,14 @@ export function MarcodeRightPanelAddMenu(props: {
           }
           return (
             <SurfaceMenuItem
-              key={action.label}
+              key={action.shortcut}
               available={action.available}
               disabledReason={action.disabledReason}
               shortcut={action.shortcut}
               onClick={action.onClick}
             >
               <Icon />
-              {action.label}
+              {messages(action.label)}
             </SurfaceMenuItem>
           );
         })}

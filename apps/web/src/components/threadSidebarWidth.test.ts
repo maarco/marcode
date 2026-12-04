@@ -26,6 +26,18 @@ describe("thread sidebar width", () => {
     expect(renderedWidth(sidebarWidth, 1638)).toBe(350);
   });
 
+  it("uses the default width when no preference is stored", () => {
+    expect(resolveInitialThreadSidebarWidth(null)).toBe(256);
+  });
+
+  it("uses a stored width in the initial render", () => {
+    expect(resolveInitialThreadSidebarWidth(360)).toBe(360);
+  });
+
+  it("clamps a stored width to the sidebar minimum", () => {
+    expect(resolveInitialThreadSidebarWidth(120)).toBe(resolveThreadSidebarMinimumWidth(0));
+  });
+
   it("restores the default width when the viewport widens after a narrow startup", () => {
     const sidebarWidth = resolveInitialThreadSidebarWidth(null);
     expect(renderedWidth(sidebarWidth, 840)).toBe(208);

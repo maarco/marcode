@@ -13,7 +13,7 @@ New to Marcode? Start with the **[User Guide & Index](./user/README.md)** for ho
 
 ### Workspace tools & automation
 
-- [Built-in browser](./user/browser.md) ([import sessions](./user/browser-import.md) · [default browser](./user/default-browser.md)) · [Devices](./user/devices.md)
+- [Built-in browser](./user/browser.md) ([import sessions](./user/browser-import.md) · [Use Marcode as your default browser](./user/default-browser.md)) · [Devices](./user/devices.md)
 - [Terminal](./user/terminal.md) · [Visual replies & MCP apps](./user/html-renders.md) · [SnapShots](./user/snap-shot.md) · [Voice input](./user/voice-input.md)
 - [Workflows](./user/workflows.md) · [Text generation models](./user/text-generation.md) · [Prompt links](./user/prompt-links.md) · [MCP servers and skills](./user/tools.md)
 - [Activity log](./user/activity-log.md) · [Appearance and themes](./user/appearance.md) · [Keybindings](./user/keybindings.md) · [Keyboard focus](./user/keyboard-focus.md)
@@ -64,6 +64,7 @@ anything.
 - [15 · Testing](./internals/15_testing.md)
 - [16 · Performance regression checks](./internals/16_performance-regressions.md)
 - [17 · Scripts](./internals/17_scripts.md)
+- [Workspace layout](./internals/project-workspace-layout.md)
 
 ### Runbooks
 
@@ -73,4 +74,4 @@ anything.
 - [03 · Release](./operations/03_release.md)
 - [04 · Observability](./operations/04_observability.md)
 - [05 · Relay observability](./operations/05_relay-observability.md)
-- [Upstream sync](./operations/upstream-sync.md)
+- [Marcode Connect setup](./operations/02_connect-setup.md) · [Upstream sync](./operations/upstream-sync.md)
