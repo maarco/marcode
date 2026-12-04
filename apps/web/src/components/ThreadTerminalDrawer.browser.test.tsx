@@ -655,7 +655,9 @@ it("only activates terminal paths confirmed to exist on their environment", asyn
   await act(async () => {
     appAtomRegistry.set(grepHit, AsyncResult.success(null));
   });
-  expect((await pendingPathLinks)?.map(({ text }) => text)).toEqual(["./src/a.js:1"]);
+  expect(
+    ((await pendingPathLinks) as Array<{ text: string }> | undefined)?.map(({ text }) => text),
+  ).toEqual(["./src/a.js:1"]);
   expect((await linksFor("./src/a.js:1"))?.map(({ text }) => text)).toEqual(["./src/a.js:1"]);
   fixture.metadata.set(
     key("/repo/src:1:22:DD"),
