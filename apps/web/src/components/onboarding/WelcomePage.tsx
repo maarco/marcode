@@ -40,7 +40,14 @@ import {
   TerminalIcon,
 } from "lucide-react";
 import { msg, T, useGT, useLocale, useMessages, Var, plural, part } from "gt-react";
-import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import {
+  useEffect,
+  useEffectEvent,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 
 import { TYPOGRAPHY_ADVANCED_STORAGE_KEY } from "../../appearanceFonts";
 import { MOBILE_APP_URL } from "../../branding";
@@ -139,7 +146,8 @@ export function WelcomePage({
   readonly onDone: (projectRef?: ScopedProjectRef) => void | Promise<void>;
   readonly reviewProjects?: boolean;
 }) {
-  // -- Marcode fork seam -- onboarding stays on Marcode's dark canvas.
+  // ── Marcode fork seam ── onboarding stays on Marcode's dark canvas, also when Settings opens /welcome.
+  // oxlint-disable-next-line marcode/no-unreasoned-state-sync -- owns the document-wide onboarding palette while mounted
   useLayoutEffect(() => mountOnboardingTheme(), []);
   const { environments } = useEnvironments();
   const gt = useGT();

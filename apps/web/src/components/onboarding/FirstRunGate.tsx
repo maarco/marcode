@@ -101,6 +101,7 @@ export function FirstRunGate({
   // -- Marcode fork seam -- upstream made first-run follow the app theme; Marcode keeps
   // its own onboarding screens dark, so the gate owns the palette while it shows one.
   const ownsOnboardingTheme = settingsReadFailed || stalled || decision === "wizard";
+  // oxlint-disable-next-line marcode/no-unreasoned-state-sync -- keeps the document theme aligned with the onboarding gate while its screens are mounted
   useLayoutEffect(() => {
     if (!ownsOnboardingTheme) return;
     return mountOnboardingTheme();

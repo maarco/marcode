@@ -471,6 +471,8 @@ describe("default project selection", () => {
       title: project.environmentId,
       defaultModelSelection: null,
       scripts: [],
+      workspaceLayoutVersion: 0,
+      workspaceLayout: [],
       createdAt: "2026-11-09T00:00:00.000Z",
       updatedAt: "2026-11-09T00:00:00.000Z",
     }));

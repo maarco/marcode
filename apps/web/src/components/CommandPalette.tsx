@@ -682,6 +682,8 @@ function OpenCommandPaletteDialog(props: {
         : ((await waitForProject(projectRef, 3_000).catch(() => null)) ?? {
             ...created,
             environmentId: projectRef.environmentId,
+            workspaceLayoutVersion: 0,
+            workspaceLayout: [],
           });
     await openSyncedProject(projectRef, project, projectOpen);
   };
@@ -1523,7 +1525,7 @@ function OpenCommandPaletteDialog(props: {
       value: "action:triage",
       searchTerms: ["triage", "bug", "issue", "report", "broken", "debug", "help", "support"],
       title: gt`Triage an issue`,
-      description: gt`An agent investigates a T3 Code problem and helps file an issue`,
+      description: gt`An agent investigates a Marcode problem and helps file an issue`,
       icon: <BugIcon className={ITEM_ICON_CLASS} />,
       run: () => startTriage(triageEnvironmentId),
     });

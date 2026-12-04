@@ -589,8 +589,12 @@ export function useEnsureDraftThreadTarget() {
       const logicalProjectKey = project
         ? deriveLogicalProjectKeyFromSettings(project, projectGroupingSettings)
         : scopedProjectKey(projectRef);
-      const { getDraftSessionByLogicalProjectKey, getDraftSession, getDraftThread, getComposerDraft } =
-        useComposerDraftStore.getState();
+      const {
+        getDraftSessionByLogicalProjectKey,
+        getDraftSession,
+        getDraftThread,
+        getComposerDraft,
+      } = useComposerDraftStore.getState();
 
       const applyReusePlacement = (ref: ScopedThreadRef): void => {
         if (options.applyPlacementOnReuse) {

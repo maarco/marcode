@@ -1,4 +1,5 @@
 import { EnvironmentId } from "@t3tools/contracts";
+import { DEFAULT_RESOLVED_KEYBINDINGS } from "@t3tools/shared/keybindings";
 import * as Cause from "effect/Cause";
 import { AsyncResult } from "effect/reactivity";
 import { expect, it } from "vite-plus/test";
@@ -15,7 +16,6 @@ it.each(["edit", "dismiss", "newer import fails first"] as const)(
     await using screen = await render(
       <ProjectScriptsControl
         environmentId={EnvironmentId.make("test")}
-        displayMode="panel"
         scripts={[
           {
             id: "local-check",
@@ -25,6 +25,7 @@ it.each(["edit", "dismiss", "newer import fails first"] as const)(
             runOnWorktreeCreate: false,
           },
         ]}
+        keybindings={DEFAULT_RESOLVED_KEYBINDINGS}
         fileScripts={[
           { name: "Shared build", command: "echo build" },
           { name: "Shared lint", command: "echo lint" },

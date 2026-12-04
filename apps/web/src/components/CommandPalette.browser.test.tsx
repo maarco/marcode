@@ -74,6 +74,8 @@ function makeProject(title: string): Project {
     createdAt: "2026-03-01T00:00:00.000Z",
     updatedAt: "2026-03-01T00:00:00.000Z",
     scripts: [],
+    workspaceLayoutVersion: 0,
+    workspaceLayout: [],
   };
 }
 
@@ -151,6 +153,8 @@ describe("CommandPalette open intents", () => {
       createdAt: "2026-03-01T00:00:00.000Z",
       updatedAt: "2026-03-01T00:00:00.000Z",
       scripts: [],
+      workspaceLayoutVersion: 0,
+      workspaceLayout: [],
     });
     setup({
       projects: [project("acme", "Acme"), project("beta", "Beta"), project("gamma", "Gamma")],
@@ -201,6 +205,8 @@ describe("CommandPalette open intents", () => {
           createdAt: "2026-03-01T00:00:00.000Z",
           updatedAt: "2026-03-01T00:00:00.000Z",
           scripts: [],
+          workspaceLayoutVersion: 0,
+          workspaceLayout: [],
         },
       ],
       threads: [

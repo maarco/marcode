@@ -27,7 +27,7 @@ import type {
 } from "@t3tools/contracts";
 import { Link, useNavigate } from "@tanstack/react-router";
 import * as Option from "effect/Option";
-import { memo, useEffect, useEffectEvent, useId, useRef, useState } from "react";
+import { createElement, memo, useEffect, useEffectEvent, useId, useRef, useState } from "react";
 import { useDeadlinePassed } from "../hooks/useDeadline";
 import { useNowSecond } from "../hooks/useNowSecond";
 import { flushSync } from "react-dom";
@@ -317,16 +317,19 @@ const GIT_ITEM_META_KEYS: Partial<Record<GitActionMenuItem["id"], PillNavMetaKey
 };
 
 function PullRequestsPageLink({ collapsed = false }: { collapsed?: boolean }) {
+  const gt = useGT();
   if (collapsed) {
     return (
       <Link
         to="/pull-requests"
         search={{ involvement: "all", state: "open" }}
-        aria-label="Pull Requests"
+        aria-label={gt`Pull Requests`}
         className={pillMenuRowClass()}
       >
         <PullRequestGlyph.pullRequest className="size-4" aria-hidden="true" />
-        <span className="flex-1 truncate">Pull Requests</span>
+        <span className="flex-1 truncate">
+          <T>Pull Requests</T>
+        </span>
       </Link>
     );
   }
@@ -338,7 +341,7 @@ function PullRequestsPageLink({ collapsed = false }: { collapsed?: boolean }) {
         <Link
           to="/pull-requests"
           search={{ involvement: "all", state: "open" }}
-          aria-label="Pull Requests"
+          aria-label={gt`Pull Requests`}
           className={pillIconButtonClass()}
         >
           <PullRequestGlyph.pullRequest className="size-4" aria-hidden="true" />
@@ -435,7 +438,7 @@ function PillGitQuickActionIcon({
 }) {
   const messages = useMessages();
   const Icon = resolveGitQuickActionIconComponent(quickAction, SourceControlIcon, messages);
-  return <Icon className={GIT_ICON_CLASS} />;
+  return createElement(Icon, { className: GIT_ICON_CLASS });
 }
 
 function GitActionElapsedTime({
@@ -1703,7 +1706,7 @@ function CheckoutGitActionsControl({
   return (
     <>
       {!showActions ? null : flat ? (
-        !isRepo ? (
+        quietEmptyDraft ? null : !isRepo ? (
           // Pill form: icon-only and borderless like every other pill control. The
           // labelled button below is the header form.
           <PillNavHoverCard
@@ -1715,7 +1718,7 @@ function CheckoutGitActionsControl({
                 aria-disabled={!canWriteSourceControl || initAction.isPending}
                 // The in-flight state rides the accessible name; the pill itself dims
                 // via `aria-disabled` while the init runs.
-                aria-label={initAction.isPending ? "Initializing Git…" : "Initialize Git"}
+                aria-label={initAction.isPending ? gt`Initializing Git…` : gt`Initialize Git`}
                 onClick={() => {
                   if (canWriteSourceControl && !initAction.isPending) initializeGit();
                 }}
@@ -1740,15 +1743,25 @@ function CheckoutGitActionsControl({
               render={
                 // no `title`: this trigger already opens its card on hover, and a
                 // native tooltip on top of it is two hover surfaces for one control.
-                <button type="button" aria-label="Git actions" className={pillIconButtonClass()} />
+                <button
+                  type="button"
+                  aria-label={gt`Git actions`}
+                  className={pillIconButtonClass()}
+                />
               }
             >
-              <PillGitQuickActionIcon quickAction={quickAction} SourceControlIcon={SourceControlIcon} />
+              <PillGitQuickActionIcon
+                quickAction={quickAction}
+                SourceControlIcon={SourceControlIcon}
+              />
             </PopoverTrigger>
             <PopoverPopup align="center" className="p-1" side="bottom">
-              <div aria-label="Git actions" className="flex min-w-44 flex-col">
+              <div aria-label={gt`Git actions`} className="flex min-w-44 flex-col">
                 {gitActionProgress ? (
-                  <GitActionProgressButtonContent id={progressLabelId} progress={gitActionProgress} />
+                  <GitActionProgressButtonContent
+                    id={progressLabelId}
+                    progress={gitActionProgress}
+                  />
                 ) : visibleInlineSuccess ? (
                   <GitActionSuccessButtonContent success={visibleInlineSuccess} />
                 ) : null}
@@ -1767,19 +1780,26 @@ function CheckoutGitActionsControl({
                   <span className="flex-1 truncate">{quickAction.label}</span>
                 </button>
                 {flatMenuItems.map((item) => {
-                  const disabledReason = getMenuActionDisabledReason({
-                    item,
-                    gitStatus: gitStatusForActions,
-                    isBusy: isGitActionRunning,
-                    hasPrimaryRemote,
-                  }, messages);
+                  const disabledReason = getMenuActionDisabledReason(
+                    {
+                      item,
+                      gitStatus: gitStatusForActions,
+                      isBusy: isGitActionRunning,
+                      hasPrimaryRemote,
+                    },
+                    messages,
+                  );
                   const label = flatMenuItemLabel(item);
                   return (
                     <button
                       key={`${item.id}-${item.label}`}
                       type="button"
                       disabled={!canWriteSourceControl || item.disabled || isGitActionRunning}
-                      title={(!canWriteSourceControl && quickActionDisabledReason) || (item.disabled && disabledReason) || label}
+                      title={
+                        (!canWriteSourceControl && quickActionDisabledReason) ||
+                        (item.disabled && disabledReason) ||
+                        label
+                      }
                       aria-label={label}
                       className={pillMenuRowClass()}
                       onClick={() => {
@@ -1795,26 +1815,30 @@ function CheckoutGitActionsControl({
                   <button
                     type="button"
                     disabled={isGitActionRunning}
-                    title="Publish repository..."
-                    aria-label="Publish repository"
+                    title={gt`Publish repository`}
+                    aria-label={gt`Publish repository`}
                     className={pillMenuRowClass()}
                     onClick={() => {
                       setIsPublishDialogOpen(true);
                     }}
                   >
                     <CloudPlusFilled className={GIT_ICON_CLASS} />
-                    <span className="flex-1 truncate">Publish repository...</span>
+                    <span className="flex-1 truncate">
+                      <T>Publish repository...</T>
+                    </span>
                   </button>
                 ) : null}
                 {openPrNumber !== null && onOpenPullRequest ? (
                   <button
                     type="button"
-                    aria-label="Open pull request"
+                    aria-label={gt`Open pull request`}
                     className={pillMenuRowClass()}
                     onClick={() => onOpenPullRequest(openPrNumber)}
                   >
                     <SourceControlIcon className={GIT_ICON_CLASS} />
-                    <span className="flex-1 truncate">Open pull request</span>
+                    <span className="flex-1 truncate">
+                      <T>Open pull request</T>
+                    </span>
                   </button>
                 ) : null}
                 {isDetachedHead && (
@@ -1827,7 +1851,9 @@ function CheckoutGitActionsControl({
                     <T>Behind upstream. Pull/rebase first.</T>
                   </p>
                 )}
-                {gitStatusError && <p className="px-2 py-1.5 text-xs text-destructive">{gitStatusError}</p>}
+                {gitStatusError && (
+                  <p className="px-2 py-1.5 text-xs text-destructive">{gitStatusError}</p>
+                )}
                 <PullRequestsPageLink collapsed />
               </div>
             </PopoverPopup>
@@ -1839,7 +1865,7 @@ function CheckoutGitActionsControl({
           // this lets the row's icons stack into that column instead of forcing the
           // whole pill wide (see FloatingPillNav's `vert` container rule).
           <div
-            aria-label="Git actions"
+            aria-label={gt`Git actions`}
             onPointerEnter={hasGitMenuContent ? undefined : refreshStatusForEmptyMenu}
             onFocus={hasGitMenuContent ? undefined : refreshStatusForEmptyMenu}
             className="flex max-w-full flex-wrap shrink-0 items-center gap-0.5"
@@ -1859,8 +1885,13 @@ function CheckoutGitActionsControl({
                 meta={{
                   title: quickAction.label,
                   description:
+                    // oxlint-disable-next-line marcode/no-untranslated-copy -- Marcode-only English copy
                     "The recommended git action for this thread right now. Its name and icon change with what's ready to run or blocked.",
-                  icon: resolveGitQuickActionIconComponent(quickAction, SourceControlIcon, messages),
+                  icon: resolveGitQuickActionIconComponent(
+                    quickAction,
+                    SourceControlIcon,
+                    messages,
+                  ),
                   color: WORKSPACE_COLOR,
                 }}
                 status={
@@ -1876,7 +1907,9 @@ function CheckoutGitActionsControl({
                   <button
                     type="button"
                     className={pillIconButtonClass()}
-                    aria-disabled={!canWriteSourceControl || isGitActionRunning || quickAction.disabled}
+                    aria-disabled={
+                      !canWriteSourceControl || isGitActionRunning || quickAction.disabled
+                    }
                     aria-label={quickAction.label}
                     onClick={(event) => {
                       if (!canWriteSourceControl || isGitActionRunning || quickAction.disabled) {
@@ -1895,12 +1928,15 @@ function CheckoutGitActionsControl({
               />
             )}
             {flatMenuItems.map((item) => {
-              const disabledReason = getMenuActionDisabledReason({
-                item,
-                gitStatus: gitStatusForActions,
-                isBusy: isGitActionRunning,
-                hasPrimaryRemote,
-              }, messages);
+              const disabledReason = getMenuActionDisabledReason(
+                {
+                  item,
+                  gitStatus: gitStatusForActions,
+                  isBusy: isGitActionRunning,
+                  hasPrimaryRemote,
+                },
+                messages,
+              );
               const label = flatMenuItemLabel(item);
               const blocked = !canWriteSourceControl || item.disabled || isGitActionRunning;
               const control = (
@@ -1929,7 +1965,11 @@ function CheckoutGitActionsControl({
                   <PillNavHoverCard
                     key={`${item.id}-${item.label}`}
                     metaKey={metaKey}
-                    status={!canWriteSourceControl ? quickActionDisabledReason : (item.disabled && disabledReason) || null}
+                    status={
+                      !canWriteSourceControl
+                        ? quickActionDisabledReason
+                        : (item.disabled && disabledReason) || null
+                    }
                     render={control}
                   />
                 );
@@ -1937,20 +1977,24 @@ function CheckoutGitActionsControl({
               return (
                 <PillTooltip
                   key={`${item.id}-${item.label}`}
-                  label={(!canWriteSourceControl && quickActionDisabledReason) || (item.disabled && disabledReason) || label}
+                  label={
+                    (!canWriteSourceControl && quickActionDisabledReason) ||
+                    (item.disabled && disabledReason) ||
+                    label
+                  }
                   render={control}
                 />
               );
             })}
             {showPublishButton ? (
               <PillTooltip
-                label="Publish repository…"
+                label={gt`Publish repository…`}
                 render={
                   <button
                     type="button"
                     className={pillIconButtonClass()}
                     aria-disabled={isGitActionRunning}
-                    aria-label="Publish repository"
+                    aria-label={gt`Publish repository`}
                     onClick={(event) => {
                       if (isGitActionRunning) {
                         event.preventDefault();
@@ -1966,12 +2010,12 @@ function CheckoutGitActionsControl({
             ) : null}
             {openPrNumber !== null && onOpenPullRequest ? (
               <PillTooltip
-                label="Open pull request"
+                label={gt`Open pull request`}
                 render={
                   <button
                     type="button"
                     className={pillIconButtonClass()}
-                    aria-label="Open pull request"
+                    aria-label={gt`Open pull request`}
                     onClick={() => onOpenPullRequest(openPrNumber)}
                   >
                     <SourceControlIcon className={GIT_ICON_CLASS} />
