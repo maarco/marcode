@@ -683,7 +683,7 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
     }),
   );
 
-  it.effect("registers Marcode and upstream protocol schemes on macOS and Linux", () =>
+  it.effect("registers only Marcode's protocol schemes on macOS and Linux", () =>
     Effect.gen(function* () {
       const mac = yield* createBuildConfig(
         "mac",
@@ -709,14 +709,8 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
       const linuxProtocols = (
         linux.linux as { protocols: ReadonlyArray<{ schemes: ReadonlyArray<string> }> }
       ).protocols;
-      assert.includeMembers(
-        [...protocols[0]!.schemes],
-        ["t3code", "t3code-dev", "marcode", "marcode-dev"],
-      );
-      assert.includeMembers(
-        [...linuxProtocols[0]!.schemes],
-        ["t3code", "t3code-dev", "marcode", "marcode-dev"],
-      );
+      assert.sameMembers([...protocols[0]!.schemes], ["marcode", "marcode-dev"]);
+      assert.sameMembers([...linuxProtocols[0]!.schemes], ["marcode", "marcode-dev"]);
     }),
   );
 
