@@ -673,12 +673,50 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
             "NSCalendarsFullAccessUsageDescription",
             "NSCalendarsWriteOnlyAccessUsageDescription",
             "NSAppleEventsUsageDescription",
+            "NSSpeechRecognitionUsageDescription",
           ]) {
             assert.isString(mac.extendInfo[key], `${version}, signed=${signed}: ${key}`);
             assert.isNotEmpty(mac.extendInfo[key]);
           }
         }
       }
+    }),
+  );
+
+  it.effect("registers Marcode and upstream protocol schemes on macOS and Linux", () =>
+    Effect.gen(function* () {
+      const mac = yield* createBuildConfig(
+        "mac",
+        "dmg",
+        "0.0.33",
+        false,
+        false,
+        undefined,
+        undefined,
+      );
+      const linux = yield* createBuildConfig(
+        "linux",
+        "AppImage",
+        "0.0.33",
+        false,
+        false,
+        undefined,
+        undefined,
+      );
+      const protocols = (
+        mac.mac as { protocols: ReadonlyArray<{ schemes: ReadonlyArray<string> }> }
+      ).protocols;
+      const linuxProtocols = (
+        linux.linux as { protocols: ReadonlyArray<{ schemes: ReadonlyArray<string> }> }
+      ).protocols;
+      assert.includeMembers(
+        [...protocols[0]!.schemes],
+        ["t3code", "t3code-dev", "marcode", "marcode-dev"],
+      );
+      assert.includeMembers(
+        [...linuxProtocols[0]!.schemes],
+        ["t3code", "t3code-dev", "marcode", "marcode-dev"],
+      );
     }),
   );
 

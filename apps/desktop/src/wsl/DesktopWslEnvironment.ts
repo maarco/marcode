@@ -436,15 +436,6 @@ export const buildWslRuntimePruneScript = (runtimeId: string, t3Home: string | n
   ].join("\n");
 };
 
-// Invalidate trees that pass install checks but fail launch probes, or each launch reuses the broken cache.
-export const buildWslRuntimeInvalidateScript = (runtimeId: string): string => {
-  const safeRuntimeId = sanitizeWslRuntimeId(runtimeId);
-  return [
-    "set -eu",
-    `rm -f "${WSL_RUNTIME_PARENT}/${safeRuntimeId}/${WSL_RUNTIME_READY_MARKER}"`,
-  ].join("\n");
-};
-
 const parseAbsolutePathField = (stdout: string, field: string): string | null => {
   const prefix = `${field}:`;
   const line = stdout.split("\n").find((candidate) => candidate.startsWith(prefix));
@@ -466,7 +457,7 @@ const formatNodePtyProbeFailureReason = (exitCode: number): string | null =>
 // Capture login-shell PATH because the server launches provider CLIs by name.
 const RESOLVED_PATH_LINE = `printf 'resolvedPath:%s\\n' "$PATH"`;
 // wsl.exe --exec skips the profile, so the server only sees a profile-exported T3CODE_HOME if passed on.
-const T3_HOME_LINE = `printf 't3Home:%s\\n' "\${T3CODE_HOME:-}"`;
+const T3_HOME_LINE = `printf 't3Home:%s\\n' "\${MARCODE_HOME:-\${T3CODE_HOME:-}}"`;
 
 const NODE_PTY_PROBE_SCRIPT = (
   linuxServerDir: string,

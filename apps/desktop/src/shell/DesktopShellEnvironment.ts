@@ -143,6 +143,10 @@ const WINDOWS_PROFILE_ENV_NAMES = [
   "FNM_MULTISHELL_PATH",
   "MARCODE_TELEMETRY_ENABLED",
   "T3CODE_TELEMETRY_ENABLED",
+  "MARCODE_FEATURE_FLAGS",
+  "T3CODE_FEATURE_FLAGS",
+  "MARCODE_RELEASE_BASE_URL",
+  "T3CODE_RELEASE_BASE_URL",
   "DO_NOT_TRACK",
 ] as const;
 const LOCALE_ENV_NAMES = ["LANG", "LC_ALL", "LC_CTYPE"] as const;
@@ -494,7 +498,11 @@ const installWindowsEnvironment = Effect.fn("desktop.shellEnvironment.installWin
     if (!config.env.FNM_MULTISHELL_PATH && profile.FNM_MULTISHELL_PATH) {
       config.env.FNM_MULTISHELL_PATH = profile.FNM_MULTISHELL_PATH;
     }
-    for (const name of ["MARCODE_TELEMETRY_ENABLED", "T3CODE_TELEMETRY_ENABLED", "DO_NOT_TRACK"] as const) {
+    for (const name of [
+      "MARCODE_TELEMETRY_ENABLED",
+      "T3CODE_TELEMETRY_ENABLED",
+      "DO_NOT_TRACK",
+    ] as const) {
       if (!config.env[name] && profile[name]) {
         config.env[name] = profile[name];
       }
@@ -722,6 +730,8 @@ const CACHED_ENV_NAMES = [
   // The server reads its flags once at start, before discovery can finish.
   "MARCODE_FEATURE_FLAGS",
   "T3CODE_FEATURE_FLAGS",
+  "MARCODE_RELEASE_BASE_URL",
+  "T3CODE_RELEASE_BASE_URL",
 ] as const;
 
 /** @public */
@@ -839,7 +849,7 @@ export const make = Effect.gen(function* () {
       if (Option.isSome(cache) && cache.value.key === key) {
         const cached = Object.fromEntries(
           CACHED_ENV_NAMES.flatMap((name) => {
-            const value = cache.value.environment[name];
+            const value = (cache.value.environment as Readonly<Record<string, unknown>>)[name];
             // mise's metadata must describe the cached PATH entries restored alongside it.
             if (name !== "PATH" && name !== "__MISE_DIFF" && inherited[name] !== undefined)
               return [];

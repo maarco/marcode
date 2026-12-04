@@ -131,7 +131,7 @@ export class AccountEmails extends Context.Service<
       readonly to: string;
     }) => Effect.Effect<void, AccountEmailFailed>;
   }
->()("t3code-relay/accounts/AccountEmails") {}
+>()("marcode-relay/accounts/AccountEmails") {}
 
 export const layer = (options: {
   readonly from: string;

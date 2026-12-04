@@ -1991,7 +1991,8 @@ export const preflightMacDesktopBuild = Effect.fn("preflightMacDesktopBuild")(fu
   arch: typeof BuildArch.Type,
 ) {
   const rustTargets = resolveResourceMonitorRustTargets("mac", arch);
-  const reuseResourceMonitor = yield* Config.Boolean("T3CODE_DESKTOP_REUSE_RESOURCE_MONITOR").pipe(
+  const reuseResourceMonitor = yield* Config.Boolean("MARCODE_DESKTOP_REUSE_RESOURCE_MONITOR").pipe(
+    Config.orElse(() => Config.Boolean("T3CODE_DESKTOP_REUSE_RESOURCE_MONITOR")),
     Config.withDefault(false),
   );
   const checks = yield* Effect.all(
@@ -2049,8 +2050,11 @@ export const preflightWindowsDesktopBuild = Effect.fn("preflightWindowsDesktopBu
   function* (input: { readonly arch: typeof BuildArch.Type; readonly bundlesWslRuntime: boolean }) {
     const rustTarget = resolveResourceMonitorRustTargets("win", input.arch)[0]!;
     const reuseResourceMonitor = yield* Config.Boolean(
-      "T3CODE_DESKTOP_REUSE_RESOURCE_MONITOR",
-    ).pipe(Config.withDefault(false));
+      "MARCODE_DESKTOP_REUSE_RESOURCE_MONITOR",
+    ).pipe(
+      Config.orElse(() => Config.Boolean("T3CODE_DESKTOP_REUSE_RESOURCE_MONITOR")),
+      Config.withDefault(false),
+    );
     const python = yield* resolvePythonForNodeGyp();
     const checks = yield* Effect.all(
       {
@@ -2239,10 +2243,12 @@ export const copyDirectoryPreservingSymlinks = Effect.fn("copyDirectoryPreservin
 export const verifyPackagedBundleIsSelfContained = Effect.fn("verifyPackagedBundleIsSelfContained")(
   function* (input: { readonly asarPath: string; readonly verbose: boolean }) {
     // A PR preview's bundle is untrusted and this job may hold signing secrets, so never run it.
-    if (yield* Config.Boolean("MARCODE_DESKTOP_UNTRUSTED_BUNDLE").pipe(
-      Config.orElse(() => Config.Boolean("T3CODE_DESKTOP_UNTRUSTED_BUNDLE")),
-      Config.withDefault(false),
-    )) {
+    if (
+      yield* Config.Boolean("MARCODE_DESKTOP_UNTRUSTED_BUNDLE").pipe(
+        Config.orElse(() => Config.Boolean("T3CODE_DESKTOP_UNTRUSTED_BUNDLE")),
+        Config.withDefault(false),
+      )
+    ) {
       yield* Effect.log(
         "[desktop-artifact] Skipped the bundle self-check for an untrusted bundle.",
       );
@@ -2333,7 +2339,8 @@ export const stageLinuxCaptureHelper = Effect.fn("stageLinuxCaptureHelper")(func
   const path = yield* Path.Path;
   const [rustTarget] = resolveResourceMonitorRustTargets("linux", input.arch);
   // CI skips Rust on helper-cache hits; allow reuse without rebuilding.
-  const reuseHelpers = yield* Config.Boolean("T3CODE_DESKTOP_REUSE_LINUX_CAPTURE_HELPERS").pipe(
+  const reuseHelpers = yield* Config.Boolean("MARCODE_DESKTOP_REUSE_LINUX_CAPTURE_HELPERS").pipe(
+    Config.orElse(() => Config.Boolean("T3CODE_DESKTOP_REUSE_LINUX_CAPTURE_HELPERS")),
     Config.withDefault(false),
   );
   const binaryPath = path.join(
@@ -2396,7 +2403,8 @@ export const stageResourceMonitor = Effect.fn("stageResourceMonitor")(function* 
   const manifestPath = path.join(input.repoRoot, "native/resource-monitor/Cargo.toml");
   const executableName = resourceMonitorExecutableName(input.platform);
   const rustTargets = resolveResourceMonitorRustTargets(input.platform, input.arch);
-  const reuseResourceMonitor = yield* Config.Boolean("T3CODE_DESKTOP_REUSE_RESOURCE_MONITOR").pipe(
+  const reuseResourceMonitor = yield* Config.Boolean("MARCODE_DESKTOP_REUSE_RESOURCE_MONITOR").pipe(
+    Config.orElse(() => Config.Boolean("T3CODE_DESKTOP_REUSE_RESOURCE_MONITOR")),
     Config.withDefault(false),
   );
   const builtBinaries: string[] = [];
@@ -2954,7 +2962,7 @@ export const createBuildConfig = Effect.fn("createBuildConfig")(function* (
       protocols: [
         {
           name: "Marcode",
-          schemes: ["t3code", "t3code-dev"],
+          schemes: ["t3code", "t3code-dev", "marcode", "marcode-dev"],
         },
         {
           name: "Web site URL",
@@ -3010,8 +3018,8 @@ export const createBuildConfig = Effect.fn("createBuildConfig")(function* (
       maintainer: "T3 Tools <hello@t3.codes>",
       protocols: [
         {
-          name: "T3 Code",
-          schemes: ["t3code", "t3code-dev"],
+          name: "Marcode",
+          schemes: ["t3code", "t3code-dev", "marcode", "marcode-dev"],
         },
       ],
       desktop: {
