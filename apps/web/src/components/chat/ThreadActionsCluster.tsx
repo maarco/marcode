@@ -88,6 +88,7 @@ export const ThreadActionsCluster = memo(function ThreadActionsCluster({
           environmentId={activeThreadEnvironmentId}
           scripts={activeProjectScripts}
           fileScripts={t3File.scripts}
+          onActionsMenuOpen={t3File.refresh}
           keybindings={keybindings}
           preferredScriptId={preferredScriptId}
           onRunScript={onRunProjectScript}

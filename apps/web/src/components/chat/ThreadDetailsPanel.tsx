@@ -232,6 +232,7 @@ export function ThreadDetailsPanel(props: ThreadDetailsPanelProps) {
           scripts:
             show.scripts && props.activeProjectScripts ? (
               <ProjectScriptsControl
+                environmentId={props.environmentId}
                 keybindings={props.keybindings}
                 scripts={props.activeProjectScripts}
                 fileScripts={t3File.scripts}
@@ -241,6 +242,7 @@ export function ThreadDetailsPanel(props: ThreadDetailsPanelProps) {
                 onAddScript={props.onAddProjectScript}
                 onUpdateScript={props.onUpdateProjectScript}
                 onDeleteScript={props.onDeleteProjectScript}
+                displayMode="panel"
               />
             ) : null,
           branch:

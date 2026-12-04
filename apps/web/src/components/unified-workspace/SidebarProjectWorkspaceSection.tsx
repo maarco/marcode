@@ -181,7 +181,10 @@ export const SidebarProjectWorkspaceSection = memo(function SidebarProjectWorksp
   // Mirrors ChatView.tsx's `persistProjectScripts`/`saveProjectScript` — the
   // same `projectEnvironment.update` + keybinding-upsert pair, scoped here.
   const persistWorkspaceProjectScript = useCallback(
-    async (input: NewProjectScriptInput): Promise<ProjectScriptActionResult> => {
+    async (
+      input: NewProjectScriptInput,
+      onActionCreated?: (scriptId: string) => void,
+    ): Promise<ProjectScriptActionResult> => {
       const nextId = nextProjectScriptId(
         input.name,
         scripts.map((script) => script.id),
@@ -201,6 +204,7 @@ export const SidebarProjectWorkspaceSection = memo(function SidebarProjectWorksp
         () => undefined,
       );
       if (updateResult._tag === "Failure") return updateResult;
+      onActionCreated?.(nextId);
 
       const keybindingRule = decodeProjectScriptKeybindingRule({
         keybinding: input.keybinding,
@@ -391,6 +395,7 @@ export const SidebarProjectWorkspaceSection = memo(function SidebarProjectWorksp
       <div className="hidden" aria-hidden="true">
         <ProjectScriptsControl
           ref={scriptsControlRef}
+          environmentId={environmentId}
           scripts={scripts}
           keybindings={keybindings}
           onRunScript={() => {}}

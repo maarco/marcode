@@ -1,24 +1,20 @@
 import type {
   EnvironmentId,
   ProjectScript,
-  ProjectScriptIcon,
   ResolvedKeybindingsConfig,
   T3ProjectFileScript,
 } from "@t3tools/contracts";
+import { AuthSettingsWriteScope } from "@t3tools/contracts";
+import { useAtomValue } from "@effect/atom-react";
+import { DEFAULT_RESOLVED_KEYBINDINGS } from "@t3tools/shared/keybindings";
+import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
+import { m } from "~/i18n/messages";
 import {
   isAtomCommandInterrupted,
   squashAtomCommandFailure,
 } from "@t3tools/client-runtime/state/runtime";
-import {
-  AddFilled,
-  Box1Filled,
-  ClipboardTickFilled,
-  MicroscopeFilled,
-  PlayFilled,
-  ScanFilled,
-  Setting3Filled,
-} from "@aliimam/icons";
-import { ChevronDownIcon, DownloadIcon, PlusIcon, SettingsIcon } from "lucide-react";
+import { AddFilled } from "@aliimam/icons";
+import { ChevronDownIcon, DownloadIcon, PlusIcon, SettingsIcon, WrenchIcon } from "lucide-react";
 import { T, useGT, useMessages, Var } from "gt-react";
 import { forwardRef, useImperativeHandle, useRef, useState } from "react";
 
@@ -29,6 +25,7 @@ import {
   EMPTY_PROJECT_SCRIPT_INPUT,
   editorRequestForScript,
   ProjectScriptEditorDialog,
+  ScriptIcon,
   type NewProjectScriptInput,
   type ProjectScriptActionResult,
   type ProjectScriptEditorRequest,
@@ -47,31 +44,31 @@ import {
   MenuSeparator,
   MenuShortcut,
   MenuTrigger,
+  MenuSub,
+  MenuSubTrigger,
+  MenuSubPopup,
 } from "./ui/menu";
 import { PillTooltip, pillIconButtonClass } from "./FloatingPillNav";
 import { PillNavHoverCard } from "./PillNavHoverCard";
 import { stackedThreadToast, toastManager } from "./ui/toast";
 import type { UnifiedWorkspaceMutationResult } from "~/unifiedWorkspace/types";
+import { serverEnvironment } from "~/state/server";
+import { readEnvironmentScope } from "~/state/session";
+import { cn } from "~/lib/utils";
+import { ThreadDetailsControl } from "./chat/ThreadDetailsControl";
+import {
+  THREAD_DETAILS_PANEL_CHEVRON_CLASS,
+  THREAD_DETAILS_PANEL_ICON_CLASS,
+  THREAD_DETAILS_PANEL_LABEL_CLASS,
+  THREAD_DETAILS_PANEL_SPLIT_GROUP_CLASS,
+  THREAD_DETAILS_PANEL_SPLIT_SEPARATOR_CLASS,
+} from "./chat/threadDetailsPanelStyles";
 
 export type { NewProjectScriptInput, ProjectScriptActionResult };
 
 const NO_FILE_SCRIPTS: ReadonlyArray<T3ProjectFileScript> = [];
-function ScriptIcon({
-  icon,
-  className = "size-4",
-}: {
-  icon: ProjectScriptIcon;
-  className?: string;
-}) {
-  if (icon === "test") return <MicroscopeFilled className={className} />;
-  if (icon === "lint") return <ClipboardTickFilled className={className} />;
-  if (icon === "configure") return <Setting3Filled className={className} />;
-  if (icon === "build") return <Box1Filled className={className} />;
-  if (icon === "debug") return <ScanFilled className={className} />;
-  return <PlayFilled className={className} />;
-}
-
 interface ProjectScriptsControlProps {
+  displayMode?: "toolbar" | "panel";
   environmentId: EnvironmentId;
   presentation?: "toolbar" | "menu";
   onRequestMenuClose?: () => void;
@@ -80,7 +77,7 @@ interface ProjectScriptsControlProps {
   fileScripts?: ReadonlyArray<T3ProjectFileScript>;
   keybindings: ResolvedKeybindingsConfig;
   preferredScriptId?: string | null;
-  onRunScript: (script: ProjectScript) => void;
+  onRunScript?: ((script: ProjectScript) => void) | undefined;
   onAddScript: (
     input: NewProjectScriptInput,
     onActionCreated?: (scriptId: string) => void,
@@ -100,6 +97,7 @@ interface ProjectScriptsControlProps {
 }
 
 export interface ProjectScriptsControlHandle {
+  /** Opens the shared add editor for headless callers such as the unified workspace's Add command. */
   openAddDialog: () => void;
 }
 
@@ -107,12 +105,13 @@ const ProjectScriptsControl = forwardRef<ProjectScriptsControlHandle, ProjectScr
   function ProjectScriptsControl(
     {
       environmentId,
+      displayMode = "toolbar",
       presentation = "toolbar",
       onRequestMenuClose,
       onActionsMenuOpen,
       scripts,
       fileScripts = NO_FILE_SCRIPTS,
-      keybindings,
+      keybindings: _keybindings,
       preferredScriptId = null,
       onRunScript,
       onAddScript,
@@ -126,6 +125,25 @@ const ProjectScriptsControl = forwardRef<ProjectScriptsControlHandle, ProjectScr
   ) {
     const gt = useGT();
     const messages = useMessages();
+    const isPanel = displayMode === "panel";
+    const ActionGroup = isPanel ? "div" : Group;
+    const panelAnchorRef = useRef<HTMLDivElement | null>(null);
+    const keybindings =
+      useAtomValue(serverEnvironment.configValueAtom(environmentId))?.keybindings ??
+      DEFAULT_RESOLVED_KEYBINDINGS;
+    const [actionsMenuOpen, setActionsMenuOpen] = useState({
+      presentation,
+      scripts: false,
+      imports: false,
+    });
+    if (actionsMenuOpen.presentation !== presentation)
+      setActionsMenuOpen({ presentation, scripts: false, imports: false });
+    const openActionsMenu = (menus: { scripts: boolean; imports: boolean }) => {
+      if (menus.scripts || menus.imports) onActionsMenuOpen?.();
+      setActionsMenuOpen({ presentation, ...menus });
+    };
+    const dropdownItemClassName =
+      "data-highlighted:bg-transparent data-highlighted:text-foreground hover:bg-accent hover:text-accent-foreground focus-visible:bg-accent focus-visible:text-accent-foreground data-highlighted:hover:bg-accent data-highlighted:hover:text-accent-foreground data-highlighted:focus-visible:bg-accent data-highlighted:focus-visible:text-accent-foreground";
     const [editorRequest, setEditorRequest] = useState<ProjectScriptEditorRequest | null>(null);
     const editorRequestIdRef = useRef(0);
     const placementScriptIdRef = useRef<string | null>(null);
@@ -155,14 +173,14 @@ const ProjectScriptsControl = forwardRef<ProjectScriptsControlHandle, ProjectScr
       setEditorRequest(editorRequestForScript(script, keybindings));
     };
 
-    const placeCreatedScript = async (scriptId: string, name: string) => {
+    const placeCreatedScript = async (scriptId: string, name: string, verb = "created") => {
       if (!placement || !onPlaceScript) return;
       const result = await onPlaceScript({ scriptId, parentId: placement.parentId });
       if (!result.ok) {
         toastManager.add(
           stackedThreadToast({
             type: "error",
-            title: gt`Action created, but couldn't be placed`,
+            title: gt`Action ${verb}, but couldn't be placed`,
             description: gt`"${name}" is visible at the project root instead. ${{ message: result.message }}`,
           }),
         );
@@ -205,7 +223,9 @@ const ProjectScriptsControl = forwardRef<ProjectScriptsControlHandle, ProjectScr
         waitForSetup: fileScript.runOnWorktreeCreate === true && fileScript.async === false,
         runOnSettle: fileScript.runOnSettle ?? false,
         stopOnSettle: fileScript.stopOnSettle ?? false,
-        keybinding: null,
+        ...(readEnvironmentScope(environmentId, AuthSettingsWriteScope)
+          ? { keybinding: null }
+          : {}),
         previewUrl: fileScript.previewUrl ?? null,
         autoOpenPreview: fileScript.previewUrl ? (fileScript.autoOpenPreview ?? false) : false,
       };
@@ -214,13 +234,13 @@ const ProjectScriptsControl = forwardRef<ProjectScriptsControlHandle, ProjectScr
       });
       if (result._tag === "Failure") {
         if (isAtomCommandInterrupted(result)) return;
-        const error = squashAtomCommandFailure(result);
+        const message = thrownErrorMessage(squashAtomCommandFailure(result), m);
         if (requestId !== editorRequestIdRef.current) {
           toastManager.add(
             stackedThreadToast({
               type: "error",
               title: gt`Failed to import ${{ name: fileScript.name }}.`,
-              ...(error instanceof Error ? { description: error.message } : {}),
+              ...(message ? { description: message } : {}),
             }),
           );
           return;
@@ -229,12 +249,12 @@ const ProjectScriptsControl = forwardRef<ProjectScriptsControlHandle, ProjectScr
           scriptId: null,
           initial: payload,
           ...(createdScriptId ? { createdScriptId } : {}),
-          error: error instanceof Error ? error.message : gt`Failed to import action.`,
+          error: message ?? gt`Failed to import action.`,
         });
         placementScriptIdRef.current = createdScriptId;
         return;
       }
-      if (createdScriptId) await placeCreatedScript(createdScriptId, payload.name);
+      if (createdScriptId) await placeCreatedScript(createdScriptId, payload.name, "imported");
     };
 
     const importMenuItems = importableScripts.length > 0 && (
@@ -248,10 +268,12 @@ const ProjectScriptsControl = forwardRef<ProjectScriptsControlHandle, ProjectScr
           </MenuGroupLabel>
           {importableScripts.map((fileScript) => (
             <MenuItem
+              density={presentation === "menu" ? "touch" : "default"}
+              className={dropdownItemClassName}
               key={`${fileScript.name} ${fileScript.command}`}
               onClick={() => void importFileScript(fileScript)}
             >
-              <ScriptIcon icon={fileScript.icon ?? "play"} />
+              <ScriptIcon icon={fileScript.icon ?? "play"} className="size-4" />
               <MenuItemLabel>{fileScript.name}</MenuItemLabel>
               <MenuShortcut>
                 <DownloadIcon
@@ -273,39 +295,58 @@ const ProjectScriptsControl = forwardRef<ProjectScriptsControlHandle, ProjectScr
             commandForProjectScript(script.id),
           );
           return (
-            <MenuItem key={script.id} className="group" onClick={() => onRunScript(script)}>
-              <ScriptIcon icon={script.icon} />
+            <MenuItem
+              density={presentation === "menu" ? "touch" : "default"}
+              key={script.id}
+              className={`group ${dropdownItemClassName}`}
+              disabled={!onRunScript}
+              onClick={() => onRunScript?.(script)}
+            >
+              <ScriptIcon icon={script.icon} className="size-4" />
               <MenuItemLabel>{projectScriptMenuLabel(script, messages)}</MenuItemLabel>
               <span className="relative ms-auto flex h-6 min-w-6 items-center justify-end">
-                {shortcutLabel ? <MenuShortcut>{shortcutLabel}</MenuShortcut> : null}
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon-xs"
-                  className="size-6"
-                  aria-label={gt`Edit ${{ name: script.name }}`}
-                  onPointerDown={(event) => {
-                    event.preventDefault();
-                    event.stopPropagation();
-                  }}
-                  onClick={(event) => {
-                    event.preventDefault();
-                    event.stopPropagation();
-                    openEditDialog(script);
-                  }}
+                {shortcutLabel &&
+                  (presentation === "menu" ? (
+                    <MenuShortcut className="ms-0 mr-7">{shortcutLabel}</MenuShortcut>
+                  ) : (
+                    <span className="transition-opacity group-hover:opacity-0 group-focus-visible:opacity-0">
+                      <MenuShortcut className="ms-0">{shortcutLabel}</MenuShortcut>
+                    </span>
+                  ))}
+                <span
+                  className={`absolute right-0 top-1/2 flex -translate-y-1/2 ${presentation === "menu" ? "" : "opacity-0 pointer-events-none transition-opacity group-hover:opacity-100 group-hover:pointer-events-auto group-focus-visible:opacity-100 group-focus-visible:pointer-events-auto"}`}
                 >
-                  <SettingsIcon className="size-3.5" />
-                </Button>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-xs"
+                    className="size-6"
+                    aria-label={gt`Edit ${{ name: script.name }}`}
+                    onPointerDown={(event) => {
+                      event.preventDefault();
+                      event.stopPropagation();
+                    }}
+                    onClick={(event) => {
+                      event.preventDefault();
+                      event.stopPropagation();
+                      openEditDialog(script);
+                    }}
+                  >
+                    <SettingsIcon className="size-3.5" />
+                  </Button>
+                </span>
               </span>
             </MenuItem>
           );
         })}
         {importMenuItems}
-        <MenuItem onClick={openAddDialog}>
+        <MenuItem
+          density={presentation === "menu" ? "touch" : "default"}
+          className={dropdownItemClassName}
+          onClick={openAddDialog}
+        >
           <PlusIcon className="size-4" />
-          <MenuItemLabel>
-            <T>Add action</T>
-          </MenuItemLabel>
+          <MenuItemLabel>{isPanel ? gt`Add project script` : <T>Add action</T>}</MenuItemLabel>
         </MenuItem>
       </>
     );
@@ -334,7 +375,15 @@ const ProjectScriptsControl = forwardRef<ProjectScriptsControlHandle, ProjectScr
               </MenuTrigger>
             }
           />
-          <MenuPopup align="end">{scriptItems}</MenuPopup>
+          <MenuPopup align="end">
+            {importMenuItems}
+            <MenuItem className={dropdownItemClassName} onClick={openAddDialog}>
+              <PlusIcon className="size-4" />
+              <MenuItemLabel>
+                <T>Add action</T>
+              </MenuItemLabel>
+            </MenuItem>
+          </MenuPopup>
         </Menu>
       ) : (
         <PillNavHoverCard
@@ -355,10 +404,16 @@ const ProjectScriptsControl = forwardRef<ProjectScriptsControlHandle, ProjectScr
     return (
       <>
         {presentation === "menu" ? (
+          // ── Marcode fork seam ──
+          // The host menu owns this surface; project actions stay grouped in the upstream submenu.
           <>
             {primaryScript ? (
-              <MenuItem onClick={() => onRunScript(primaryScript)}>
-                <ScriptIcon icon={primaryScript.icon} />
+              <MenuItem
+                density="touch"
+                disabled={!onRunScript}
+                onClick={() => onRunScript?.(primaryScript)}
+              >
+                <ScriptIcon icon={primaryScript.icon} className="size-4" />
                 <MenuItemLabel>
                   <T>
                     Run <Var>{primaryScript.name}</Var>
@@ -370,17 +425,23 @@ const ProjectScriptsControl = forwardRef<ProjectScriptsControlHandle, ProjectScr
               </MenuItem>
             ) : null}
             {scripts.length || importableScripts.length ? (
-              <>
-                <MenuGroupLabel>
-                  <T>Project actions</T>
-                </MenuGroupLabel>
-                {scriptItems}
-              </>
+              <MenuSub
+                open={actionsMenuOpen.scripts}
+                onOpenChange={(open) => openActionsMenu({ scripts: open, imports: false })}
+              >
+                <MenuSubTrigger density="touch">
+                  <ScriptIcon icon="play" className="size-4" />
+                  <MenuItemLabel>
+                    <T>Project actions</T>
+                  </MenuItemLabel>
+                </MenuSubTrigger>
+                <MenuSubPopup>{scriptItems}</MenuSubPopup>
+              </MenuSub>
             ) : (
-              <MenuItem onClick={openAddDialog}>
+              <MenuItem density="touch" onClick={openAddDialog}>
                 <PlusIcon className="size-4" />
                 <MenuItemLabel>
-                  <T>Add project action…</T>
+                  <T>Add action</T>
                 </MenuItemLabel>
               </MenuItem>
             )}
@@ -404,13 +465,14 @@ const ProjectScriptsControl = forwardRef<ProjectScriptsControlHandle, ProjectScr
                       type="button"
                       className={pillIconButtonClass()}
                       aria-label={gt`Run ${{ name: script.name }}`}
-                      onClick={() => onRunScript(script)}
+                      disabled={!onRunScript}
+                      onClick={() => onRunScript?.(script)}
                       onContextMenu={(event) => {
                         event.preventDefault();
                         openEditDialog(script);
                       }}
                     >
-                      <ScriptIcon icon={script.icon} />
+                      <ScriptIcon icon={script.icon} className="size-4" />
                     </button>
                   }
                 />
@@ -419,75 +481,182 @@ const ProjectScriptsControl = forwardRef<ProjectScriptsControlHandle, ProjectScr
             {flatAddActionControl}
           </div>
         ) : primaryScript ? (
-          <Group role="group" aria-label={gt`Project scripts`}>
+          <ActionGroup
+            role="group"
+            aria-label={gt`Project scripts`}
+            {...(isPanel
+              ? { className: THREAD_DETAILS_PANEL_SPLIT_GROUP_CLASS, ref: panelAnchorRef }
+              : {})}
+          >
             <SharedTooltipTrigger
               render={
-                <Button
+                <ThreadDetailsControl
                   size="xs"
-                  variant="outline"
-                  className="w-7 px-0 sm:w-6 @3xl/header-actions:w-auto! @3xl/header-actions:px-[calc(--spacing(2)-1px)]"
+                  variant={isPanel ? "ghost" : "outline"}
+                  part="primary"
+                  panel={isPanel}
+                  className={
+                    isPanel
+                      ? undefined
+                      : "w-7 sm:w-6 @3xl/header-actions:w-auto! @3xl/header-actions:px-[calc(--spacing(2)-1px)]"
+                  }
                   aria-label={gt`Run ${{ name: primaryScript.name }}`}
-                  onClick={() => onRunScript(primaryScript)}
+                  data-toolbar-control=""
+                  aria-disabled={!onRunScript || undefined}
+                  onClick={() => onRunScript?.(primaryScript)}
                 />
               }
-              label={gt`Run ${{ name: primaryScript.name }}`}
+              label={
+                onRunScript
+                  ? gt`Run ${{ name: primaryScript.name }}`
+                  : gt`Pair this client again with permission to run terminal commands.`
+              }
             >
-              <ScriptIcon icon={primaryScript.icon} />
-              <span className="sr-only @3xl/header-actions:not-sr-only @3xl/header-actions:ml-0.5">
+              <ScriptIcon
+                icon={primaryScript.icon}
+                {...(isPanel ? { className: THREAD_DETAILS_PANEL_ICON_CLASS } : {})}
+              />
+              <span
+                className={cn(
+                  "sr-only @3xl/header-actions:not-sr-only @3xl/header-actions:ml-0.5",
+                  isPanel && cn("not-sr-only ml-0 truncate", THREAD_DETAILS_PANEL_LABEL_CLASS),
+                )}
+              >
                 {primaryScript.name}
               </span>
             </SharedTooltipTrigger>
-            <GroupSeparator className="hidden @3xl/header-actions:block" />
+            {isPanel ? (
+              <span aria-hidden="true" className={THREAD_DETAILS_PANEL_SPLIT_SEPARATOR_CLASS} />
+            ) : (
+              <GroupSeparator className="hidden @3xl/header-actions:block" />
+            )}
+            <Menu
+              open={actionsMenuOpen.scripts}
+              onOpenChange={(open) => openActionsMenu({ scripts: open, imports: false })}
+            >
+              <SharedTooltipTrigger
+                render={
+                  <MenuTrigger
+                    render={
+                      <ThreadDetailsControl
+                        size={isPanel ? "sm" : "icon-xs"}
+                        variant={isPanel ? "ghost" : "outline"}
+                        part="secondary"
+                        panel={isPanel}
+                        aria-label={gt`Script actions`}
+                        data-toolbar-control=""
+                      />
+                    }
+                  />
+                }
+                label={
+                  <>
+                    <T>Script actions</T>
+                  </>
+                }
+              >
+                <ChevronDownIcon
+                  className={isPanel ? THREAD_DETAILS_PANEL_CHEVRON_CLASS : "size-4"}
+                />
+              </SharedTooltipTrigger>
+              <MenuPopup
+                align="end"
+                {...(isPanel ? { anchor: panelAnchorRef } : {})}
+                className={isPanel ? "w-(--anchor-width)" : undefined}
+              >
+                {scriptItems}
+              </MenuPopup>
+            </Menu>
+          </ActionGroup>
+        ) : scripts.length > 0 || importableScripts.length > 0 ? (
+          isPanel ? (
+            <div
+              role="group"
+              aria-label={gt`Project actions`}
+              className={THREAD_DETAILS_PANEL_SPLIT_GROUP_CLASS}
+              ref={panelAnchorRef}
+            >
+              <ThreadDetailsControl
+                size="sm"
+                variant="ghost"
+                part="primary"
+                aria-label={gt`Project actions`}
+                onClick={() => openActionsMenu({ scripts: false, imports: true })}
+              >
+                <WrenchIcon className={THREAD_DETAILS_PANEL_ICON_CLASS} />
+                <span className={cn("min-w-0 truncate", THREAD_DETAILS_PANEL_LABEL_CLASS)}>
+                  <T context="project actions menu">Actions</T>
+                </span>
+              </ThreadDetailsControl>
+              <span aria-hidden="true" className={THREAD_DETAILS_PANEL_SPLIT_SEPARATOR_CLASS} />
+              <Menu
+                highlightItemOnHover={false}
+                open={actionsMenuOpen.imports}
+                onOpenChange={(open) => openActionsMenu({ scripts: false, imports: open })}
+              >
+                <MenuTrigger
+                  render={
+                    <ThreadDetailsControl
+                      size="sm"
+                      variant="ghost"
+                      part="secondary"
+                      aria-label={gt`Choose project action`}
+                    />
+                  }
+                >
+                  <ChevronDownIcon className={THREAD_DETAILS_PANEL_CHEVRON_CLASS} />
+                </MenuTrigger>
+                <MenuPopup align="end" anchor={panelAnchorRef} className="w-(--anchor-width)">
+                  {scriptItems}
+                </MenuPopup>
+              </Menu>
+            </div>
+          ) : (
             <Menu
               highlightItemOnHover={false}
-              onOpenChange={(open) => {
-                if (open) onActionsMenuOpen?.();
-              }}
+              open={actionsMenuOpen.imports}
+              onOpenChange={(open) => openActionsMenu({ scripts: false, imports: open })}
             >
               <MenuTrigger
-                render={<Button size="icon-xs" variant="outline" aria-label={gt`Script actions`} />}
+                render={<Button size="xs" variant="outline" aria-label={gt`Project actions`} />}
               >
-                <ChevronDownIcon className="size-4" />
+                <WrenchIcon className="size-3.5" />
+                <span className="sr-only @3xl/header-actions:not-sr-only @3xl/header-actions:ml-0.5">
+                  <T context="project actions menu">Actions</T>
+                </span>
+                <ChevronDownIcon className="size-3.5" />
               </MenuTrigger>
               <MenuPopup align="end">{scriptItems}</MenuPopup>
             </Menu>
-          </Group>
-        ) : flat ? (
-          flatAddActionControl
-        ) : importableScripts.length > 0 ? (
-          <Menu
-            highlightItemOnHover={false}
-            onOpenChange={(open) => {
-              if (open) onActionsMenuOpen?.();
-            }}
-          >
-            <MenuTrigger
-              render={<Button size="xs" variant="outline" aria-label={gt`Project actions`} />}
-            >
-              <PlusIcon className="size-3.5" />
-              <span className="sr-only @3xl/header-actions:not-sr-only @3xl/header-actions:ml-0.5">
-                <T>Add action</T>
-              </span>
-              <ChevronDownIcon className="size-3.5" />
-            </MenuTrigger>
-            <MenuPopup align="end">{scriptItems}</MenuPopup>
-          </Menu>
+          )
         ) : (
           <SharedTooltipTrigger
             render={
-              <Button
+              <ThreadDetailsControl
                 size="xs"
-                variant="outline"
-                className="w-7 px-0 sm:w-6 @3xl/header-actions:w-auto!"
-                aria-label={gt`Add action`}
+                variant={isPanel ? "ghost" : "outline"}
+                part="row"
+                panel={isPanel}
+                className={
+                  isPanel
+                    ? undefined
+                    : "w-7 sm:w-6 @3xl/header-actions:w-auto! @3xl/header-actions:px-[calc(--spacing(2)-1px)]"
+                }
+                aria-label={isPanel ? gt`Add project script` : gt`Add action`}
+                data-toolbar-control=""
                 onClick={openAddDialog}
               />
             }
-            label={gt`Add action`}
+            label={isPanel ? gt`Add project script` : gt`Add action`}
           >
             <PlusIcon className="size-3.5" />
-            <span className="sr-only @3xl/header-actions:not-sr-only @3xl/header-actions:ml-0.5">
-              <T>Add action</T>
+            <span
+              className={cn(
+                "sr-only @3xl/header-actions:not-sr-only @3xl/header-actions:ml-0.5",
+                isPanel && cn("not-sr-only ml-0.5", THREAD_DETAILS_PANEL_LABEL_CLASS),
+              )}
+            >
+              {isPanel ? gt`Add project script` : <T>Add action</T>}
             </span>
           </SharedTooltipTrigger>
         )}
