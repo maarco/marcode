@@ -4,6 +4,7 @@ import * as NodeURL from "node:url";
 import { remoteCacheUrl } from "./infra/task-cache/src/remoteCache.ts";
 import { cachedTestTasks } from "./scripts/lib/cached-tests.ts";
 import { cliTestFiles } from "./scripts/lib/cli-test-files.ts";
+import { marcodeEnglishCopyFiles } from "./scripts/lib/marcode-english-copy.ts";
 
 const TEST_EXCLUDE = [
   "**/.repos/**",
@@ -630,6 +631,8 @@ export default defineConfig({
           "**/{test-fixtures,*TestFixtures}.ts",
           "apps/mobile/src/features/development/**",
           "packages/client-runtime/src/rpc/**",
+          // ── Marcode fork seam ── Marcode-only screens stay English.
+          ...marcodeEnglishCopyFiles,
         ],
         rules: { "marcode/no-untranslated-copy": "error" },
       },
