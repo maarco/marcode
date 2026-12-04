@@ -62,7 +62,6 @@ import {
   isAtomCommandInterrupted,
   squashAtomCommandFailure,
 } from "@t3tools/client-runtime/state/runtime";
-import { scopedThreadKey } from "@t3tools/client-runtime/environment";
 import type {
   CodexArtifactTemplate,
   CodexArtifactTemplateKind,
@@ -155,7 +154,7 @@ import { appAtomRegistry } from "../rpc/atomRegistry";
 import { hostEnvironmentIdAtom } from "../state/primaryEnvironment";
 import { cn } from "../lib/utils";
 import { resolveRemoteOpenState, useRemoteOpenResolution } from "../remoteOpen";
-import { rightPanelHostRef, useRightPanelStore } from "../rightPanelStore";
+import { useEditorStore } from "../editor/editor-store";
 import { useOpenIssueLink } from "../lib/openIssueLink";
 import { issueTrackerEnvironment } from "../state/issueTrackers";
 import { useEnvironmentQuery } from "../state/query";
@@ -527,6 +526,8 @@ function blockFileLinkSources(
 const MAX_CACHED_BLOCK_CHARS = 2_000_000;
 const finishedBlockFileLinkSources = new Map<string, BlockFileLinkSources>();
 let cachedBlockChars = 0;
+// Shared by every message, so the latest file-link open wins across the whole chat.
+let latestWorkspaceLookupRequestId = 0;
 
 function fileLinkSourcesKey(
   text: string,
@@ -978,7 +979,10 @@ function useChatMarkdownState(
   const openFileInPanel = (fileLinkMeta: MarkdownFileLinkMeta, panelPath: string) => {
     if (!threadRef) return;
     // Every open supersedes pending lookups, including synchronous opens.
-    const isLatestLookup = claimWorkspaceBasenameLookup();
+    const lookupRequestId = ++latestWorkspaceLookupRequestId;
+    const editorState = useEditorStore.getState();
+    const activePane = editorState.panes.find((pane) => pane.id === editorState.activePaneId);
+    const activeFileKey = activePane?.activePath ?? null;
     // Marcode fork seam: the floating Code editor is the only file-editing surface.
     const openAt = (path: string) =>
       openFileInFloatingEditor({
@@ -996,15 +1000,14 @@ function useChatMarkdownState(
       openAt(panelPath);
       return;
     }
-    // Anything the user opens in this panel meanwhile, such as a file from the picker, wins.
-    const panelRef = rightPanelHostRef(threadRef);
-    const panelKey = scopedThreadKey(panelRef);
-    const userActionRevision = useRightPanelStore.getState().markUserAction(panelRef);
     void (async () => {
       const match = await findWorkspaceFileMatch(fileLinkMeta);
+      if (latestWorkspaceLookupRequestId !== lookupRequestId) return;
+      const currentState = useEditorStore.getState();
+      const currentPane = currentState.panes.find((pane) => pane.id === currentState.activePaneId);
       if (
-        scopedThreadKey(rightPanelHostRef(threadRef)) !== panelKey ||
-        useRightPanelStore.getState().getUserActionRevision(panelRef) !== userActionRevision
+        currentState.activePaneId !== editorState.activePaneId ||
+        (currentPane?.activePath ?? null) !== activeFileKey
       )
         return;
       openAt(match ?? panelPath);

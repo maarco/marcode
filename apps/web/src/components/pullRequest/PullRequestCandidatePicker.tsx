@@ -94,20 +94,19 @@ export function PullRequestCandidatePicker<T>({
         onOpenChange(nextOpen);
       }}
     >
-      <Tooltip>
-        <TooltipTrigger
-          render={
-            <ComboboxTrigger
-              render={
-                <Button size="icon-xs" variant="ghost" aria-label={label}>
-                  {icon}
-                </Button>
-              }
-            />
-          }
-        />
-        <TooltipPopup side="bottom">{label}</TooltipPopup>
-      </Tooltip>
+      <SharedTooltipTrigger
+        render={
+          <ComboboxTrigger
+            render={
+              <Button size="icon-xs" variant="ghost" aria-label={label}>
+                {icon}
+              </Button>
+            }
+          />
+        }
+        label={label}
+        side="bottom"
+      />
       <ComboboxPopup align="start" side="bottom" className="w-72">
         <ComboboxSearchInput
           aria-label={searchLabel}

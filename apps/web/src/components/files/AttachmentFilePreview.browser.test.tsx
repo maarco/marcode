@@ -1,4 +1,8 @@
 import DocumentPages, { sanitizeDocumentHtml } from "./DocumentPages";
+import { ARCHIVE_ENTRY_MAX_BYTES, formatArchiveModifiedDate } from "./binaryPreviewProtocol";
+import type { OfficeWorkerRequest, OfficeWorkerResult } from "./officePreviewProtocol";
+import { previewErrorText } from "./previewFailureMessages";
+import { PreviewPositionKey } from "./previewPosition";
 import { act, fakeTimers, render, stubGlobal, type Screen } from "../../../test/render";
 import { EnvironmentId, ThreadId, type ClientSettings } from "@t3tools/contracts";
 import { describe, expect, it, vi } from "vite-plus/test";

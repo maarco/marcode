@@ -5,7 +5,7 @@ import { useEditorStore, usePane, fileKey, type FileData } from "./editor-store"
 import { getFileAccentColor } from "./file-tree";
 import { FLOATING_SURFACE_Z } from "./floating-surface-z";
 import { flushProjectFile, flushProjectFileRef } from "~/state/projectFileState";
-import { writeTextToClipboard } from "~/hooks/useCopyToClipboard";
+import { namedClipboardTarget, writeTextToClipboard } from "~/hooks/useCopyToClipboard";
 import { showToast } from "./toast";
 
 /** Last path segment, for the cross-workspace badge (see `isCrossWorkspace` below). */
@@ -110,7 +110,7 @@ export function TabBar({ paneId, rootPath }: TabBarProps) {
 
   const handleCopyPath = useCallback((file: FileData) => {
     setContextMenu(null);
-    void writeTextToClipboard(file.relativePath, "file path").then(
+    void writeTextToClipboard(file.relativePath, namedClipboardTarget("file path")).then(
       () => showToast({ type: "success", title: "Path copied", message: file.relativePath }),
       (error) =>
         showToast({

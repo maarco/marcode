@@ -193,10 +193,6 @@ export interface PullRequestTabStatus {
 
 export type PullRequestTabStatusSeed = Pick<PullRequestTabStatus, "state" | "isDraft">;
 
-function shouldOpenDefaultBrowserProfileFromMenuClick(pointerType: string | undefined): boolean {
-  return pointerType !== "touch";
-}
-
 const SURFACE_DISABLED_REASONS = {
   browser: msg("Browser previews are only available in the Marcode desktop app."),
   terminal: msg("Terminal surfaces are only available from a project thread."),
@@ -1340,14 +1336,6 @@ export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
     };
   }, [props.open, canAddSurface]);
 
-  const handleAddSurfaceMenuKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
-    const action = surfaceShortcutActionForKey(addSurfaceActions, event.nativeEvent);
-    if (!action) return;
-    event.preventDefault();
-    event.stopPropagation();
-    setAddSurfaceMenuOpen(false);
-    action.onClick();
-  };
   const handleTabContextMenu = async (event: ReactMouseEvent, surface: RightPanelSurface) => {
     event.preventDefault();
     event.stopPropagation();
@@ -1654,78 +1642,29 @@ export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
                 })}
               </SortableTabList>
               {props.open !== false && canAddSurface ? (
-                <Menu open={addSurfaceMenuOpen} onOpenChange={setAddSurfaceMenuOpen}>
-                  <MenuTrigger
-                    ref={addSurfaceTriggerRef}
-                    render={
-                      <Button
-                        aria-label={gt`Add panel surface`}
-                        className="shrink-0"
-                        size="icon-xs"
-                        variant="ghost-muted"
-                      />
-                    }
-                  >
-                    <Plus className="size-3.5" />
-                  </MenuTrigger>
-                  <MenuPopup
-                    align="start"
-                    side="bottom"
-                    sideOffset={6}
-                    onKeyDownCapture={handleAddSurfaceMenuKeyDown}
-                  >
-                    {addSurfaceActions.map((action) => {
-                      const Icon = action.icon;
-                      if (action.label === "Browser" && action.available) {
-                        return (
-                          <MenuSub key={action.label}>
-                            <MenuSubTrigger
-                              className="[&>svg:last-child]:ms-0"
-                              aria-keyshortcuts={action.shortcut}
-                              onClick={(event) => {
-                                const pointerType =
-                                  "pointerType" in event.nativeEvent &&
-                                  typeof event.nativeEvent.pointerType === "string"
-                                    ? event.nativeEvent.pointerType
-                                    : undefined;
-                                if (!shouldOpenDefaultBrowserProfileFromMenuClick(pointerType))
-                                  return;
-                                setAddSurfaceMenuOpen(false);
-                                action.onClick();
-                              }}
-                            >
-                              <Icon />
-                              {messages(action.label)}
-                              <MenuShortcut>{action.shortcut}</MenuShortcut>
-                            </MenuSubTrigger>
-                            <MenuSubPopup className="max-w-56">
-                              {browserProfiles.map((profile) => (
-                                <MenuItem
-                                  key={profile.id}
-                                  onClick={() => props.onAddBrowserInProfile(profile.id)}
-                                >
-                                  <span className="min-w-0 truncate">{profile.name}</span>
-                                </MenuItem>
-                              ))}
-                            </MenuSubPopup>
-                          </MenuSub>
-                        );
-                      }
-                      return (
-                        <SurfaceMenuItem
-                          key={action.label}
-                          available={action.available}
-                          disabledReason={action.disabledReason}
-                          shortcut={action.shortcut}
-                          onClick={action.onClick}
-                        >
-                          <Icon />
-                          {messages(action.label)}
-                        </SurfaceMenuItem>
-                      );
-                    })}
-                  </MenuPopup>
-                </Menu>
+                <MarcodeRightPanelAddMenu
+                  surfacesCount={props.surfaces.length}
+                  open={addSurfaceMenuOpen}
+                  onOpenChange={setAddSurfaceMenuOpen}
+                  triggerHandle={addSurfaceTriggerRef}
+                  onAddBrowser={props.onAddBrowser}
+                  onAddBrowserInProfile={props.onAddBrowserInProfile}
+                  browserProfiles={browserProfiles}
+                  onAddTerminal={props.onAddTerminal}
+                  onAddDiff={props.onAddDiff}
+                  onAddPullRequest={props.onAddPullRequest}
+                  onAddPullRequests={props.onAddPullRequests}
+                  onAddDevice={props.onAddDevice}
+                  onAddSideChat={props.onAddSideChat}
+                  browserAvailable={props.browserAvailable}
+                  terminalAvailable={props.terminalAvailable}
+                  diffAvailable={props.diffAvailable}
+                  pullRequestAvailable={props.pullRequestAvailable}
+                  pullRequestsAvailable={props.pullRequestsAvailable}
+                  deviceAvailable={props.deviceAvailable}
+                  sideChatAvailable={props.sideChatAvailable === true}
+                  sideChatDisabledReason={props.sideChatDisabledReason ?? null}
+                />
               ) : null}
             </div>
           </ScrollArea>

@@ -46,7 +46,7 @@ export function fileKey(environmentId: EnvironmentId, cwd: string, relativePath:
  * Active coordinators by file key. Lets any component force-flush a file
  * (e.g. a tab-bar save button) without owning the editor hook.
  */
-const coordinators = new Map<string, FileSaveCoordinator>();
+const coordinators = new Map<string, { flush: () => Promise<void>; cancel: () => void }>();
 
 /**
  * Force-persist a file's latest contents immediately (Cmd+S / save button).
