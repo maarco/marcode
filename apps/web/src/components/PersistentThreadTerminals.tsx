@@ -8,7 +8,7 @@ import {
 import { scopeProjectRef } from "@t3tools/client-runtime/environment";
 import { projectScriptCwd, projectScriptRuntimeEnv } from "@t3tools/shared/projectScripts";
 import { resolveTerminalSessionLabel } from "@t3tools/shared/terminalLabelsCopy";
-import { useMessages } from "gt-react";
+import { useGT, useMessages } from "gt-react";
 import { memo, useEffect } from "react";
 import { useComposerDraftStore } from "../composerDraftStore";
 import { useStableCallback } from "../hooks/useStableCallback";
@@ -69,6 +69,7 @@ export const PersistentThreadTerminalDrawer = memo(function PersistentThreadTerm
   keybindings,
   onAddTerminalContext,
 }: PersistentThreadTerminalDrawerProps) {
+  const gt = useGT();
   const messages = useMessages();
   const canOperateTerminal = useEnvironmentScope(threadRef.environmentId, AuthTerminalOperateScope);
   const terminalActions = useThreadTerminalActions(threadRef);
@@ -273,7 +274,7 @@ export const PersistentThreadTerminalDrawer = memo(function PersistentThreadTerm
     return (
       <FloatingTerminalShell
         scopeKey={scopedThreadKey(threadRef)}
-        title={project.title ? `Terminal: ${project.title}` : "Terminal"}
+        title={project.title ? gt`Terminal: ${{ title: project.title }}` : gt`Terminal`}
         onClose={() => storeSetTerminalOpenForThread(threadRef, false)}
       >
         <ThreadTerminalDrawer mode="floating" {...drawerProps} />

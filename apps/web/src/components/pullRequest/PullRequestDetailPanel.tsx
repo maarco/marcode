@@ -1804,7 +1804,7 @@ export function PullRequestDetailPanel({
               >
                 <PanelRightIcon className="size-3.5" />
               </TooltipTrigger>
-              <TooltipPopup side="bottom">{`Collapse ${terminology.singular} panel`}</TooltipPopup>
+              <TooltipPopup side="bottom">{gt`Collapse ${{ singular: terminology.singular }} panel`}</TooltipPopup>
             </Tooltip>
           ) : null}
         </div>

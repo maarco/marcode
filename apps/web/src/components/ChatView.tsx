@@ -1408,7 +1408,6 @@ export default function ChatView(props: ChatViewProps) {
   // the floating Code editor owns file editing and its own state.
   const configuredPreviewUrls = getConfiguredPreviewUrls(activeProjectScripts);
 
-  const primaryEnvironmentId = primaryEnvironment?.environmentId ?? null;
   const activeEnvironment =
     activeThread == null ? null : (environmentById.get(activeThread.environmentId) ?? null);
   const activeEnvironmentUnavailable =
@@ -3928,10 +3927,7 @@ export default function ChatView(props: ChatViewProps) {
               setThreadError={setThreadError}
               setThreadErrorBannerDismissTick={setThreadErrorBannerDismissTick}
             />
-            <div
-              {...conversationArea}
-              className="relative z-10 flex min-h-0 flex-1 flex-col"
-            >
+            <div {...conversationArea} className="relative z-10 flex min-h-0 flex-1 flex-col">
               <WorkspaceMutationIdContext value={workspaceMutationId}>
                 <ThreadTimeline
                   pendingApprovals={pendingApprovals}

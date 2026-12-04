@@ -8,7 +8,6 @@ import {
 } from "@t3tools/shared/path";
 
 import { openFileInFloatingEditor } from "./editor/open-floating-file";
-import { resolvePathLinkTarget } from "@t3tools/shared/fileLinks";
 
 interface OpenDiffFilePrimaryActionInput {
   readonly threadRef: ScopedThreadRef | null;

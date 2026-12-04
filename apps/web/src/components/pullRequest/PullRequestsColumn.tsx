@@ -77,7 +77,9 @@ function ExpandableSearch({
       >
         <SearchIcon className="size-4" />
       </TooltipTrigger>
-      <TooltipPopup side="bottom">Search pull requests</TooltipPopup>
+      <TooltipPopup side="bottom">
+        <T>Search pull requests</T>
+      </TooltipPopup>
     </Tooltip>
   );
 }

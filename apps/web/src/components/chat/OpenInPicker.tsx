@@ -200,7 +200,7 @@ export const OpenInPicker = memo(function OpenInPicker({
           render={
             <button
               type="button"
-              aria-label="Open in editor"
+              aria-label={gt`Open in editor`}
               aria-disabled="true"
               className={pillIconButtonClass()}
             >
@@ -228,11 +228,12 @@ export const OpenInPicker = memo(function OpenInPicker({
           render={
             <button
               type="button"
-              aria-label="Open in editor"
+              aria-label={gt`Open in editor`}
               className={pillIconButtonClass()}
               aria-disabled={!canOpenEditor || isEditorUnavailable(preferredEditor)}
               onClick={() => {
-                if (canOpenEditor && !isEditorUnavailable(preferredEditor)) void openInEditor(preferredEditor);
+                if (canOpenEditor && !isEditorUnavailable(preferredEditor))
+                  void openInEditor(preferredEditor);
               }}
             />
           }
@@ -240,14 +241,18 @@ export const OpenInPicker = memo(function OpenInPicker({
           <ExportFilled aria-hidden="true" className="size-4" />
         </PopoverTrigger>
         <PopoverPopup align="center" className="p-1" side="bottom">
-          <div aria-label="Open in editor" className="flex min-w-40 flex-col">
+          <div aria-label={gt`Open in editor`} className="flex min-w-40 flex-col">
             {options.map(({ label, Icon, value, kind }) => (
               <button
                 key={value}
                 type="button"
                 disabled={!openInCwd || !canOpenEditor || isEditorUnavailable(value)}
-                aria-label={`Open in ${label}`}
-                title={openInCwd ? `Open in ${label}` : "This thread has no working directory yet."}
+                aria-label={gt`Open in ${{ label }}`}
+                title={
+                  openInCwd
+                    ? gt`Open in ${{ label }}`
+                    : gt`This thread has no working directory yet.`
+                }
                 className={cn(pillMenuRowClass(), "relative overflow-hidden")}
                 onClick={() => openInEditor(value)}
               >
