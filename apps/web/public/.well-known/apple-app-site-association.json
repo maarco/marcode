@@ -1,0 +1,14 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": [
+          "ARK85ZXQ4Z.com.t3tools.marcode",
+          "ARK85ZXQ4Z.com.t3tools.marcode.preview",
+          "ARK85ZXQ4Z.com.t3tools.marcode.dev"
+        ],
+        "components": [{ "/": "/threads/*" }]
+      }
+    ]
+  }
+}

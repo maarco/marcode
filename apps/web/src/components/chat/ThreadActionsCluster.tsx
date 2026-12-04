@@ -9,7 +9,7 @@ import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import { memo } from "react";
 
 import { type DraftId } from "~/composerDraftStore";
-import { useT3ProjectFileScripts } from "~/hooks/useT3ProjectFileScripts";
+import { useT3ProjectFileState } from "~/hooks/useT3ProjectFileScripts";
 import GitActionsControl from "../GitActionsControl";
 import { usePillNavNarrow } from "../FloatingPillNav";
 import ProjectScriptsControl, {
@@ -37,7 +37,10 @@ export interface ThreadActionsClusterProps {
   readonly gitCwd: string | null;
   readonly onOpenPullRequest?: ((number: number) => void) | undefined;
   readonly onRunProjectScript: (script: ProjectScript) => void;
-  readonly onAddProjectScript: (input: NewProjectScriptInput) => Promise<ProjectScriptActionResult>;
+  readonly onAddProjectScript: (
+    input: NewProjectScriptInput,
+    onActionCreated?: (scriptId: string) => void,
+  ) => Promise<ProjectScriptActionResult>;
   readonly onUpdateProjectScript: (
     scriptId: string,
     input: NewProjectScriptInput,
@@ -66,7 +69,7 @@ export const ThreadActionsCluster = memo(function ThreadActionsCluster({
 }: ThreadActionsClusterProps) {
   const primaryEnvironmentId = usePrimaryEnvironmentId();
   const narrow = usePillNavNarrow();
-  const fileScripts = useT3ProjectFileScripts(
+  const t3File = useT3ProjectFileState(
     activeThreadEnvironmentId,
     activeProjectScripts ? activeProjectCwd : null,
   );
@@ -82,8 +85,10 @@ export const ThreadActionsCluster = memo(function ThreadActionsCluster({
     <>
       {activeProjectScripts && (
         <ProjectScriptsControl
+          environmentId={activeThreadEnvironmentId}
           scripts={activeProjectScripts}
-          fileScripts={fileScripts}
+          fileScripts={t3File.scripts}
+          onActionsMenuOpen={t3File.refresh}
           keybindings={keybindings}
           preferredScriptId={preferredScriptId}
           onRunScript={onRunProjectScript}
@@ -105,6 +110,7 @@ export const ThreadActionsCluster = memo(function ThreadActionsCluster({
       {activeProjectName && (
         <GitActionsControl
           gitCwd={gitCwd}
+          name={activeProjectName}
           activeThreadRef={scopeThreadRef(activeThreadEnvironmentId, activeThreadId)}
           {...(draftId ? { draftId } : {})}
           onOpenPullRequest={onOpenPullRequest}

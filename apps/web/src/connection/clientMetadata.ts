@@ -7,7 +7,7 @@ import type {
 
 import { APP_BASE_NAME } from "../branding";
 
-interface BrowserIdentity {
+export interface BrowserIdentity {
   readonly userAgent: string;
   readonly platform: string;
   readonly maxTouchPoints: number;
@@ -34,7 +34,7 @@ function isIpadosDesktopUserAgent(identity: BrowserIdentity): boolean {
   );
 }
 
-function browserClientOs(identity: BrowserIdentity): ClientOs {
+export function browserClientOs(identity: BrowserIdentity): ClientOs {
   const userAgent = identity.userAgent;
   if (userAgent.trim() === "") return "unknown";
   if (/iphone|ipad|ipod/i.test(userAgent) || isIpadosDesktopUserAgent(identity)) return "iOS";
@@ -79,6 +79,7 @@ export function clientPresentationMetadata(input: {
 }): AuthClientPresentationMetadata {
   if (input.desktopBridge !== undefined) {
     return {
+      // oxlint-disable-next-line marcode/no-untranslated-copy -- client label stored on the server
       label: `${APP_BASE_NAME} Desktop`,
       deviceType: "desktop",
       os: clientOsFromElectronPlatform(input.desktopBridge.getClientPlatform()),
@@ -88,6 +89,7 @@ export function clientPresentationMetadata(input: {
   }
 
   return {
+    // oxlint-disable-next-line marcode/no-untranslated-copy -- client label stored on the server
     label: `${APP_BASE_NAME} Web`,
     deviceType: browserDeviceType(input.identity),
     os: browserClientOs(input.identity),

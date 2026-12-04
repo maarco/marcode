@@ -15,7 +15,7 @@ import {
   type ProjectWorkspaceLayoutVersion,
 } from "@t3tools/contracts";
 import { rankSequence } from "@t3tools/shared/fractional-rank";
-import * as Crypto from "effect/Crypto";
+import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as Effect from "effect/Effect";
 import type * as RpcClientError from "effect/rpc/RpcClientError";
 
@@ -128,15 +128,14 @@ export const applyProjectWorkspaceLayout: (
 ) => Effect.Effect<
   ApplyProjectWorkspaceLayoutResult,
   EnvironmentAuthorizationError | EnvironmentRpcUnavailableError | RpcClientError.RpcClientError,
-  Crypto.Crypto | EnvironmentSupervisor
+  SecureRandom.SecureRandom | EnvironmentSupervisor
 > = Effect.fn("EnvironmentCommands.applyProjectWorkspaceLayout")(function* (input) {
   yield* Effect.annotateCurrentSpan({ "environment.id": input.environmentId });
 
   const commandId =
     input.commandId ??
-    (yield* Crypto.Crypto.pipe(
-      Effect.flatMap((crypto) => crypto.randomUUIDv4()),
-      Effect.orDie,
+    (yield* SecureRandom.SecureRandom.pipe(
+      Effect.flatMap((random) => random.uuidV4()),
       Effect.map(CommandId.make),
     ));
 

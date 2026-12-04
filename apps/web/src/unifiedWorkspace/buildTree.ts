@@ -24,7 +24,7 @@ import {
 } from "@t3tools/contracts";
 import type { SidebarThreadSortOrder } from "@t3tools/contracts/settings";
 import { sortThreads } from "@t3tools/client-runtime/state/thread-sort";
-import { resolveTerminalSessionLabel } from "@t3tools/shared/terminalLabels";
+import { getTerminalLabel } from "@t3tools/shared/terminalLabels";
 
 import { faviconUrlForOrigin } from "@t3tools/shared/favicon";
 
@@ -481,7 +481,7 @@ function buildTerminalNode(
   return {
     id: ctx.qualify(itemId),
     kind: "terminal",
-    label: resolveTerminalSessionLabel(terminal.terminalId, { label: terminal.label }),
+    label: terminal.label || getTerminalLabel(terminal.terminalId),
     parentId,
     depth,
     children: [],

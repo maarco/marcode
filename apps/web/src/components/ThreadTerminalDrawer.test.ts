@@ -4,6 +4,9 @@ import {
   isTerminalFindShortcut,
   resolveTerminalSelectionActionPosition,
   shouldHandleTerminalSelectionMouseUp,
+  terminalSessionOutputChanged,
+  terminalSelectionLineRange,
+  terminalPromptNavigationData,
   terminalFindShortcutLabel,
   terminalSelectionActionDelayForClickCount,
   visibleTerminalPlacementOptions,
@@ -74,6 +77,49 @@ describe("resolveTerminalSelectionActionPosition", () => {
     expect(shouldHandleTerminalSelectionMouseUp(true, 0)).toBe(true);
     expect(shouldHandleTerminalSelectionMouseUp(false, 0)).toBe(false);
     expect(shouldHandleTerminalSelectionMouseUp(true, 1)).toBe(false);
+  });
+});
+
+describe("terminalSelectionLineRange", () => {
+  it("counts wrapped screen rows and ignores blank rows around selected text", () => {
+    expect(terminalSelectionLineRange(4, ["", "first", "wrapped-a", "wrapped-b", ""])).toEqual({
+      lineStart: 6,
+      lineEnd: 8,
+    });
+  });
+});
+
+describe("terminalSessionOutputChanged", () => {
+  it("keeps an existing selection when attach failure only changes the error", () => {
+    const previous = { buffer: "prompt", generation: 3, resetVersion: 0, error: null };
+    const current = { ...previous, error: "attach failed" };
+    expect(terminalSessionOutputChanged(current, previous)).toBe(false);
+  });
+
+  it("recognizes a repeated attach snapshot after its output generation changes", () => {
+    expect(
+      terminalSessionOutputChanged(
+        { buffer: "prompt", generation: 4, resetVersion: 0 },
+        { buffer: "prompt", generation: 3, resetVersion: 0 },
+      ),
+    ).toBe(true);
+  });
+});
+
+describe("terminalPromptNavigationData", () => {
+  it.each([
+    { key: "ArrowLeft", altKey: true, expected: "\u001bb" },
+    { key: "ArrowRight", metaKey: true, expected: "\u0005" },
+  ])("uses shell navigation on $key", ({ key, altKey = false, metaKey = false, expected }) => {
+    const event = {
+      key,
+      shiftKey: false,
+      ctrlKey: false,
+      altKey,
+      metaKey,
+    } as KeyboardEvent;
+    expect(terminalPromptNavigationData("normal", event, "MacIntel")).toBe(expected);
+    expect(terminalPromptNavigationData("alternate", event, "MacIntel")).toBeNull();
   });
 });
 describe("visibleTerminalPlacementOptions", () => {

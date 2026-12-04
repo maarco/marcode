@@ -4,39 +4,48 @@ import * as NodeFS from "node:fs";
 import { describe, expect, it } from "vite-plus/test";
 
 import {
+  clampThreadSidebarWidth,
   resolveInitialThreadSidebarWidth,
-  THREAD_MAIN_CONTENT_MIN_WIDTH,
-  THREAD_SIDEBAR_DEFAULT_WIDTH,
-  THREAD_SIDEBAR_MIN_WIDTH,
+  resolveThreadSidebarMaximumWidth,
+  resolveThreadSidebarMinimumWidth,
 } from "./threadSidebarWidth";
 
+function renderedWidth(sidebarWidth: number, viewportWidth: number): number {
+  const minimumWidth = resolveThreadSidebarMinimumWidth(0);
+  return clampThreadSidebarWidth(
+    sidebarWidth,
+    minimumWidth,
+    resolveThreadSidebarMaximumWidth(viewportWidth, minimumWidth),
+  );
+}
+
 describe("thread sidebar width", () => {
+  it("restores the stored width when the viewport widens after a narrow startup", () => {
+    const sidebarWidth = resolveInitialThreadSidebarWidth(350);
+    expect(renderedWidth(sidebarWidth, 840)).toBe(208);
+    expect(renderedWidth(sidebarWidth, 1638)).toBe(350);
+  });
+
   it("uses the default width when no preference is stored", () => {
-    expect(resolveInitialThreadSidebarWidth(null, 1200)).toBe(THREAD_SIDEBAR_DEFAULT_WIDTH);
+    expect(resolveInitialThreadSidebarWidth(null)).toBe(256);
   });
 
   it("uses a stored width in the initial render", () => {
-    expect(resolveInitialThreadSidebarWidth(360, 1200)).toBe(360);
+    expect(resolveInitialThreadSidebarWidth(360)).toBe(360);
   });
 
   it("clamps a stored width to the sidebar minimum", () => {
-    expect(resolveInitialThreadSidebarWidth(120, 1200)).toBe(THREAD_SIDEBAR_MIN_WIDTH);
+    expect(resolveInitialThreadSidebarWidth(120)).toBe(resolveThreadSidebarMinimumWidth(0));
   });
 
-  it("leaves enough room for the main content on a smaller window", () => {
-    const viewportWidth = 1000;
-
-    expect(resolveInitialThreadSidebarWidth(900, viewportWidth)).toBe(
-      viewportWidth - THREAD_MAIN_CONTENT_MIN_WIDTH,
-    );
-  });
-
-  it("keeps the sidebar minimum when the whole layout is narrower than its minimums", () => {
-    expect(resolveInitialThreadSidebarWidth(900, 700)).toBe(THREAD_SIDEBAR_MIN_WIDTH);
+  it("restores the default width when the viewport widens after a narrow startup", () => {
+    const sidebarWidth = resolveInitialThreadSidebarWidth(null);
+    expect(renderedWidth(sidebarWidth, 840)).toBe(208);
+    expect(renderedWidth(sidebarWidth, 1638)).toBe(256);
   });
 
   it("keeps the sidebar minimum at the 13rem the header layout is built around", () => {
-    expect(THREAD_SIDEBAR_MIN_WIDTH).toBe(13 * 16);
+    expect(resolveThreadSidebarMinimumWidth(0)).toBe(13 * 16);
   });
 
   // Upstream sizes a wordmark inside the sidebar header and pins that with a

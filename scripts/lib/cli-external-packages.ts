@@ -9,18 +9,16 @@ const CLI_RUNTIME_EXTERNAL_PREFIXES = [
   "ffi-rs",
   "@yuuang/",
   "@ff-labs/",
+  "transcribe-cpp",
+  "@transcribe-cpp/",
+  "koffi",
+  "@koromix/",
   "@napi-rs/keyring",
   "@clerk/electron-passkeys",
   "node-gyp-build",
   "node-addon-api",
   "bufferutil",
   "utf-8-validate",
-  // AgentSessionJson imports these package subpaths directly. The packer
-  // leaves those imports external when it cannot resolve the package from the
-  // workspace install, so keep the pair in the staged runtime closure rather
-  // than shipping a bundle that dies before the desktop window appears.
-  "stream-chain",
-  "stream-json",
 ] as const;
 
 // Match Cursor dependency boundaries so zod does not externalize zod-to-json-schema.

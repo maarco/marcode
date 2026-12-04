@@ -18,6 +18,8 @@ import {
   upstreamSyncStatus,
 } from "./lib/upstream-sync-git.ts";
 
+const encodeJson = Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown));
+
 export class UpstreamSyncReportWriteError extends Schema.TaggedError<UpstreamSyncReportWriteError>()(
   "UpstreamSyncReportWriteError",
   {
@@ -41,9 +43,14 @@ const writeReport = Effect.fn("writeReport")(function* (
   yield* fs
     .makeDirectory(path.dirname(absolute), { recursive: true })
     .pipe(Effect.mapError((cause) => new UpstreamSyncReportWriteError({ path: absolute, cause })));
+  const encodedReport = yield* encodeJson(report).pipe(
+    Effect.mapError(
+      (cause) =>
+        new UpstreamSyncReportWriteError({ path: absolute, cause: new Error(String(cause)) }),
+    ),
+  );
   yield* fs
-    // @effect-diagnostics-next-line preferSchemaOverJson:off
-    .writeFileString(absolute, `${JSON.stringify(report, null, 2)}\n`)
+    .writeFileString(absolute, `${encodedReport}\n`)
     .pipe(Effect.mapError((cause) => new UpstreamSyncReportWriteError({ path: absolute, cause })));
   yield* Console.log(`report: ${absolute}`);
 });
