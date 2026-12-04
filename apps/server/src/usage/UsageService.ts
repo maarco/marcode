@@ -183,7 +183,9 @@ export const make = Effect.gen(function* () {
   const httpClient = yield* HttpClient.HttpClient;
   const hostEnvironment = yield* HostProcess.Environment;
   const hostPlatform = yield* HostProcess.Platform;
-  const hostScope = hostEnvironment[DESKTOP_HOST_SCOPE_ENV]?.trim();
+  const hostScope = (
+    hostEnvironment[DESKTOP_HOST_SCOPE_ENV] ?? hostEnvironment.T3CODE_DESKTOP_HOST_SCOPE
+  )?.trim();
   // A mount or a directory's on-disk name does not change under a running server.
   // A miss is not cached: the directory may not exist yet.
   const physicalSourceIds = new Map<string, Promise<string | undefined>>();
