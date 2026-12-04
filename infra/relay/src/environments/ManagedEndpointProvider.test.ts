@@ -1254,7 +1254,7 @@ describe("ManagedEndpointProvider", () => {
 
       configuration.current = {
         ingress: [
-          { hostname: "*.t3code.test", service: "http://127.0.0.1:4711" },
+          { hostname: "*.marcode.test", service: "http://127.0.0.1:4711" },
           { hostname: expectedManagedHostname("env_ABC"), service: "http://127.0.0.1:3773" },
           { service: "http_status:404" },
         ],
@@ -1301,7 +1301,7 @@ describe("ManagedEndpointProvider", () => {
           origin: { localHttpHost: "127.0.0.1", localHttpPort: 3773 },
           endpoint: {
             ...provisioned.endpoint,
-            httpBaseUrl: "https://different-host.t3code.test/",
+            httpBaseUrl: "https://different-host.marcode.test/",
           },
         }),
       );
