@@ -539,6 +539,15 @@ describe("terminal session reducers", () => {
     );
 
     expect(terminalOutputText(state.output)).toBe("hello");
+    expect(state.output.chunks.map((chunk) => chunk.data).join("")).toBe("hello");
+
+    const resetState = applyTerminalAttachStreamEvent(
+      EMPTY_TERMINAL_BUFFER_STATE,
+      { type: "snapshot", snapshot: { ...BASE_SNAPSHOT, history: "\x1b[31mhello" } },
+      7,
+    );
+    expect(terminalOutputText(resetState.output)).toBe("hello");
+    expect(resetState.output.chunks.map((chunk) => chunk.data).join("")).toBe("hello");
   });
 
   it("never cuts inside an OSC sequence", () => {

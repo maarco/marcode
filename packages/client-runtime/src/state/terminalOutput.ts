@@ -162,6 +162,166 @@ function compactRetainedChunks(chunks: ReadonlyArray<TerminalOutputChunk>) {
   return compacted;
 }
 
+// ── Marcode fork seam ──────────────────────────────────────────────────
+// Trimming must never cut inside an ANSI escape sequence: a torn CSI/OSC/
+// DCS/bare-ESC sequence loses its ESC byte and its remaining parameter and
+// final bytes then render as literal text (a torn "ESC [ 3 1 m" leaves
+// "1mhello"; a bare "ESC M" — Reverse Index, which a shell emits once per
+// line — leaves a run of bare "M"s).
+//
+// Marcode carried this on the single `trimBufferToBytes` this module was
+// extracted from; upstream's split into a reset path (`trimBufferToBytes`)
+// and an append path (`trimOutputChunkStart`) means both cut points need it.
+//
+// This mirrors the byte classification apps/server/src/terminal/Manager.ts's
+// sanitizeTerminalHistoryChunk() already uses, deliberately duplicated rather
+// than imported: Manager.ts lives in apps/server (an app), this package is
+// shared with apps/mobile, and its helpers are inlined for a keep-whole-or-
+// drop-whole *stripping* decision, not exposed as a standalone "where does
+// this sequence end" primitive. This port only needs a safe cut point.
+
+function isCsiFinalByte(codePoint: number): boolean {
+  return codePoint >= 0x40 && codePoint <= 0x7e;
+}
+
+function isEscapeIntermediateByte(codePoint: number): boolean {
+  return codePoint >= 0x20 && codePoint <= 0x2f;
+}
+
+function isEscapeFinalByte(codePoint: number): boolean {
+  return codePoint >= 0x30 && codePoint <= 0x7e;
+}
+
+// OSC / DCS / PM / APC are terminated by ST (ESC \\), BEL, or the 8-bit ST
+// (0x9c). Returns the index right after the terminator, or null if `text`
+// ends first.
+function findStringTerminatorEnd(text: string, start: number): number | null {
+  for (let index = start; index < text.length; index += 1) {
+    const codePoint = text.charCodeAt(index);
+    if (codePoint === 0x07 || codePoint === 0x9c) {
+      return index + 1;
+    }
+    if (codePoint === 0x1b && text.charCodeAt(index + 1) === 0x5c) {
+      return index + 2;
+    }
+  }
+  return null;
+}
+
+// Bare "Fe/Fp/Fs" escapes, e.g. ESC M (Reverse Index) or ESC c (RIS): zero
+// or more intermediate bytes then one final byte. `start` is the index right
+// after ESC. Returns the index right after the final byte, or null if `text`
+// ends first.
+function findBareEscapeSequenceEnd(text: string, start: number): number | null {
+  let cursor = start;
+  while (cursor < text.length && isEscapeIntermediateByte(text.charCodeAt(cursor))) {
+    cursor += 1;
+  }
+  if (cursor >= text.length) {
+    return null;
+  }
+  return isEscapeFinalByte(text.charCodeAt(cursor)) ? cursor + 1 : start + 1;
+}
+
+// One code point, treating a valid surrogate pair as a single unit.
+function plainTextUnitLength(text: string, index: number): number {
+  const codePoint = text.charCodeAt(index);
+  if (codePoint < 0xd800 || codePoint > 0xdbff) {
+    return 1;
+  }
+  const low = text.charCodeAt(index + 1);
+  return low >= 0xdc00 && low <= 0xdfff ? 2 : 1;
+}
+
+// Returns the index right after the single atomic unit starting at `index`:
+// one whole escape sequence (7-bit ESC-prefixed or 8-bit C1 form) or one
+// plain code point. A sequence that starts before the end of `text` but does
+// not finish still counts as one unit extending to the end — safe to keep,
+// since xterm.js buffers a partial sequence across separate write() calls.
+// What must never happen is a cut landing *inside* a sequence, after its
+// ESC/introducer has already been dropped.
+function advanceOneUnit(text: string, index: number): number {
+  const codePoint = text.charCodeAt(index);
+
+  if (codePoint === 0x1b) {
+    const next = text.charCodeAt(index + 1);
+
+    if (next === 0x5b) {
+      // CSI: ESC [ params... final
+      let cursor = index + 2;
+      while (cursor < text.length && !isCsiFinalByte(text.charCodeAt(cursor))) {
+        cursor += 1;
+      }
+      return cursor < text.length ? cursor + 1 : text.length;
+    }
+
+    if (next === 0x5d || next === 0x50 || next === 0x5e || next === 0x5f) {
+      // OSC / DCS / PM / APC: ESC ] | P | ^ | _  ...  ST
+      return findStringTerminatorEnd(text, index + 2) ?? text.length;
+    }
+
+    return findBareEscapeSequenceEnd(text, index + 1) ?? text.length;
+  }
+
+  if (codePoint === 0x9b) {
+    // 8-bit CSI
+    let cursor = index + 1;
+    while (cursor < text.length && !isCsiFinalByte(text.charCodeAt(cursor))) {
+      cursor += 1;
+    }
+    return cursor < text.length ? cursor + 1 : text.length;
+  }
+
+  if (codePoint === 0x9d || codePoint === 0x90 || codePoint === 0x9e || codePoint === 0x9f) {
+    // 8-bit OSC / DCS / PM / APC
+    return findStringTerminatorEnd(text, index + 1) ?? text.length;
+  }
+
+  return index + plainTextUnitLength(text, index);
+}
+
+// Walks `text` from its start (a safe anchor — nothing precedes it) and
+// returns the smallest unit boundary >= idealStart. Scanning from a known-safe
+// anchor, rather than pattern-matching on text.slice(idealStart) in isolation,
+// is what makes this unambiguous: a leading digit at idealStart could be plain
+// text or an orphaned CSI parameter, and the suffix alone cannot say which.
+function nearestSafeBoundaryAtOrAfter(text: string, idealStart: number): number {
+  if (idealStart <= 0) {
+    return 0;
+  }
+  if (idealStart >= text.length) {
+    return text.length;
+  }
+  let index = 0;
+  while (index < idealStart) {
+    index = advanceOneUnit(text, index);
+  }
+  return index;
+}
+
+function trimBufferToBytes(buffer: string, maxBufferBytes: number): string {
+  if (maxBufferBytes <= 0) {
+    return "";
+  }
+
+  const encoded = textEncoder.encode(buffer);
+  if (encoded.byteLength <= maxBufferBytes) {
+    return buffer;
+  }
+
+  let start = encoded.byteLength - maxBufferBytes;
+  while (start < encoded.length) {
+    const byte = encoded[start];
+    if (byte === undefined || (byte & 0b1100_0000) !== 0b1000_0000) {
+      break;
+    }
+    start += 1;
+  }
+
+  const droppedLength = textDecoder.decode(encoded.subarray(0, start)).length;
+  return buffer.slice(nearestSafeBoundaryAtOrAfter(buffer, droppedLength));
+}
+
 function trimOutputChunkStart(
   chunk: TerminalOutputChunk,
   bytesToDrop: number,
@@ -169,6 +329,14 @@ function trimOutputChunkStart(
   let offset = 0;
   let droppedBytes = 0;
   while (droppedBytes < bytesToDrop && offset < chunk.data.length) {
+    const codepoint = chunk.data.codePointAt(offset)!;
+    droppedBytes += codepoint <= 0x7f ? 1 : codepoint <= 0x7ff ? 2 : codepoint <= 0xffff ? 3 : 4;
+    offset += codepoint <= 0xffff ? 1 : 2;
+  }
+  // Extend the cut to the next escape-sequence boundary. The scan anchors on
+  // this chunk's own start, which is where the retained buffer begins.
+  const safeOffset = nearestSafeBoundaryAtOrAfter(chunk.data, offset);
+  while (offset < safeOffset) {
     const codepoint = chunk.data.codePointAt(offset)!;
     droppedBytes += codepoint <= 0x7f ? 1 : codepoint <= 0x7ff ? 2 : codepoint <= 0xffff ? 3 : 4;
     offset += codepoint <= 0xffff ? 1 : 2;
@@ -284,8 +452,9 @@ function resetOutput(
   maxBufferBytes: number,
 ): TerminalOutputState {
   const retained = retainTerminalSnapshotHistory(snapshot.history, maxBufferBytes);
+  const history = trimBufferToBytes(retained.history, maxBufferBytes);
   const reset = splitOutputChunks(
-    retained.history,
+    history,
     0,
     Math.min(DEFAULT_TERMINAL_CHUNK_BYTES, Math.max(1, maxBufferBytes)),
   );
@@ -296,7 +465,10 @@ function resetOutput(
     resetVersion: current.resetVersion + 1,
     nextOffset: reset.nextOffset,
     sequenceState: TERMINAL_SEQUENCE_GROUND,
-    pendingSnapshotSequenceState: snapshot.historySequenceState ?? retained.historySequenceState,
+    pendingSnapshotSequenceState:
+      history === retained.history
+        ? (snapshot.historySequenceState ?? retained.historySequenceState)
+        : undefined,
     textStartOffset: 0,
   };
 }
