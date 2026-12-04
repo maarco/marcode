@@ -91,8 +91,9 @@ describe("terminalSelectionLineRange", () => {
 
 describe("terminalSessionOutputChanged", () => {
   it("keeps an existing selection when attach failure only changes the error", () => {
-    const previous = { buffer: "prompt", generation: 3, resetVersion: 0 };
-    expect(terminalSessionOutputChanged(previous, previous)).toBe(false);
+    const previous = { buffer: "prompt", generation: 3, resetVersion: 0, error: null };
+    const current = { ...previous, error: "attach failed" };
+    expect(terminalSessionOutputChanged(current, previous)).toBe(false);
   });
 
   it("recognizes a repeated attach snapshot after its output generation changes", () => {
