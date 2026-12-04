@@ -1,6 +1,8 @@
 import { assert, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
+import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
+import * as HostProcess from "./HostProcess.ts";
 
 import * as FeatureFlags from "./FeatureFlags.ts";
 
@@ -27,5 +29,28 @@ it.effect("resolves T3CODE_FEATURE_FLAGS lists", () =>
         ...expected,
       });
     }
+  }),
+);
+
+it.effect("prefers MARCODE_FEATURE_FLAGS and falls back to T3CODE_FEATURE_FLAGS", () =>
+  Effect.gen(function* () {
+    const read = (env: NodeJS.ProcessEnv) =>
+      Effect.gen(function* () {
+        const flags = yield* FeatureFlags.FeatureFlags;
+        return flags.tanstackSource;
+      }).pipe(
+        Effect.provide(
+          FeatureFlags.layer.pipe(Layer.provide(Layer.succeed(HostProcess.Environment, env))),
+        ),
+      );
+    assert.strictEqual(yield* read({ T3CODE_FEATURE_FLAGS: "tanstack_source" }), true);
+    assert.strictEqual(
+      yield* read({ MARCODE_FEATURE_FLAGS: "", T3CODE_FEATURE_FLAGS: "tanstack_source" }),
+      false,
+    );
+    assert.strictEqual(
+      yield* read({ MARCODE_FEATURE_FLAGS: "tanstack_source", T3CODE_FEATURE_FLAGS: "" }),
+      true,
+    );
   }),
 );

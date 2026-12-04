@@ -1,4 +1,5 @@
 import { describe, expect, it } from "@effect/vitest";
+import * as Schema from "effect/Schema";
 
 import { ThreadId } from "./baseSchemas.ts";
 import {
@@ -6,6 +7,7 @@ import {
   type HostPressure,
   hostPressureCulprit,
   hostPressureRanking,
+  ShellEnvironmentPatch,
 } from "./resourceTelemetry.ts";
 
 const heavy = ThreadId.make("thread-heavy");
@@ -35,4 +37,17 @@ describe("hostPressureRanking", () => {
     expect(hostPressureRanking(loaded({ memory: "severe", cpu: "severe" }))).toBe("memory");
     expect(hostPressureRanking(loaded({ cpu: "elevated" }))).toBe("cpu");
   });
+});
+
+it("keeps both generations of shell environment keys on the wire", () => {
+  const decoded = Schema.decodeSync(ShellEnvironmentPatch)({
+    MARCODE_TELEMETRY_ENABLED: "false",
+    T3CODE_TELEMETRY_ENABLED: "false",
+    MARCODE_FEATURE_FLAGS: "tanstack_source",
+    T3CODE_FEATURE_FLAGS: "tanstack_source",
+    MARCODE_RELEASE_BASE_URL: "https://mirror.example/marcode",
+    T3CODE_RELEASE_BASE_URL: "https://mirror.example/t3code",
+  });
+  expect(decoded.T3CODE_FEATURE_FLAGS).toBe("tanstack_source");
+  expect(decoded.T3CODE_RELEASE_BASE_URL).toBe("https://mirror.example/t3code");
 });

@@ -25,8 +25,23 @@ describe("codexAppServerArgs", () => {
     {
       name: "preserves an escaped trailing space in the environment override",
       launchArgs: "--strict-config",
-      environment: { T3CODE_CODEX_LAUNCH_ARGS: "--cloud-skills-snapshot skills.json\\ " },
+      environment: { MARCODE_CODEX_LAUNCH_ARGS: "--cloud-skills-snapshot skills.json\\ " },
       expected: ["--cloud-skills-snapshot", "skills.json "],
+    },
+    {
+      name: "falls back to the legacy launch argument override",
+      launchArgs: "--strict-config",
+      environment: { T3CODE_CODEX_LAUNCH_ARGS: "--oss" },
+      expected: ["--oss"],
+    },
+    {
+      name: "prefers the Marcode launch argument override",
+      launchArgs: "--strict-config",
+      environment: {
+        MARCODE_CODEX_LAUNCH_ARGS: "--oss",
+        T3CODE_CODEX_LAUNCH_ARGS: "--strict-config",
+      },
+      expected: ["--oss"],
     },
     {
       name: "uses configured arguments when the environment override is blank",

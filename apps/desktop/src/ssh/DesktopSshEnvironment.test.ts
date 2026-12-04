@@ -44,4 +44,14 @@ describe("resolveDesktopSshCliRunner", () => {
       });
     }),
   );
+
+  it.effect("falls back to the legacy release mirror variable", () =>
+    Effect.gen(function* () {
+      const environment = yield* packagedEnvironment;
+      const runner = resolveDesktopSshCliRunner(environment, {
+        T3CODE_RELEASE_BASE_URL: "https://legacy.example/t3code",
+      });
+      assert.equal(runner.releaseBaseUrl, "https://legacy.example/t3code");
+    }),
+  );
 });

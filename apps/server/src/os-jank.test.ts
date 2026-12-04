@@ -97,7 +97,7 @@ effectIt.effect("falls back to existing CLI dirs when probes return no PATH", ()
       {
         localBin: true,
         inherited: () => "/usr/bin",
-        probe: "__T3CODE_ENV_PATH_START__\n/opt/tools/bin\n__T3CODE_ENV_PATH_END__\n",
+        probe: "__MARCODE_ENV_PATH_START__\n/opt/tools/bin\n__MARCODE_ENV_PATH_END__\n",
         expected: () => "/opt/tools/bin:/usr/bin",
       },
     ];
@@ -139,7 +139,7 @@ effectIt.effect("waits longer for a login shell that times out at startup", () =
       vi.spyOn(NodeChildProcess, "execFileSync").mockImplementation((file, _args, options) => {
         // This profile takes 8 seconds while the machine is under load.
         if ((options?.timeout ?? 0) < 8_000) throw timedOut(String(file));
-        return "__T3CODE_ENV_PATH_START__\n/opt/tools/bin\n__T3CODE_ENV_PATH_END__\n";
+        return "__MARCODE_ENV_PATH_START__\n/opt/tools/bin\n__MARCODE_ENV_PATH_END__\n";
       }),
     ),
     () =>
@@ -223,15 +223,15 @@ effectIt.effect(
           .spyOn(NodeChildProcess, "execFileSync")
           .mockReturnValue(
             [
-              "__T3CODE_ENV_PATH_START__",
+              "__MARCODE_ENV_PATH_START__",
               "/opt/homebrew/bin",
-              "__T3CODE_ENV_PATH_END__",
+              "__MARCODE_ENV_PATH_END__",
               "__MARCODE_ENV_JAVA_HOME_START__",
               "/opt/homebrew/opt/openjdk@17",
               "__MARCODE_ENV_JAVA_HOME_END__",
-              "__T3CODE_ENV_T3CODE_FEATURE_FLAGS_START__",
+              "__MARCODE_ENV_T3CODE_FEATURE_FLAGS_START__",
               "tanstack_source",
-              "__T3CODE_ENV_T3CODE_FEATURE_FLAGS_END__",
+              "__MARCODE_ENV_T3CODE_FEATURE_FLAGS_END__",
             ].join("\n"),
           ),
       ),
@@ -255,7 +255,7 @@ effectIt.effect(
 
           assert.equal(missing.JAVA_HOME, "/opt/homebrew/opt/openjdk@17");
           assert.equal(explicit.JAVA_HOME, "/custom/jdk");
-          assert.equal(missing.T3CODE_FEATURE_FLAGS, "tanstack_source");
+          assert.equal(missing.MARCODE_FEATURE_FLAGS, "tanstack_source");
           assert.equal(explicit.T3CODE_FEATURE_FLAGS, "");
         }),
       (probe) => Effect.sync(() => probe.mockRestore()),
@@ -273,8 +273,8 @@ const fnmLoginShell = (dir: string) => {
       `multishell="/run/user/1000/fnm_multishells/$((1000 + n))_17956/bin"`,
       // `fnm env` prepends to the server's PATH the shell inherited (handed over in `path`).
       `path="$multishell:/home/me/.local/share/fnm:$(cat "${dir}/path")"`,
-      'printf "__T3CODE_ENV_PATH_START__\\n%s\\n__T3CODE_ENV_PATH_END__\\n" "$path"',
-      'printf "__T3CODE_ENV_FNM_MULTISHELL_PATH_START__\\n%s\\n__T3CODE_ENV_FNM_MULTISHELL_PATH_END__\\n" "${multishell%/bin}"',
+      'printf "__MARCODE_ENV_PATH_START__\\n%s\\n__MARCODE_ENV_PATH_END__\\n" "$path"',
+      'printf "__MARCODE_ENV_FNM_MULTISHELL_PATH_START__\\n%s\\n__MARCODE_ENV_FNM_MULTISHELL_PATH_END__\\n" "${multishell%/bin}"',
     ].join("\n"),
     { mode: 0o755 },
   );
