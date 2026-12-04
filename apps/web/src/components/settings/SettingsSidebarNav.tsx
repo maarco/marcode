@@ -469,7 +469,7 @@ export function SettingsSidebarNav({ pathname }: { pathname: string }) {
                 }}
               >
                 <ArrowLeftIcon />
-                <span>Back</span>
+                <T>Back</T>
               </SidebarMenuButton>
             </SidebarMenuItem>
           </SidebarMenu>

@@ -258,7 +258,7 @@ function GuestSession({ shareId }: { readonly shareId: string }) {
     ...initialGuestStreamState,
     awaitingRowIds: readAwaitingRowIds(),
   }));
-  // oxlint-disable-next-line marcode/no-unreasoned-state-sync -- persists the awaiting row ids to sessionStorage so a reload keeps them
+  // oxlint-disable-next-line marcode/no-unreasoned-state-sync -- scrolls the timeline to the end after commit when new unplaced messages appear
   useEffect(() => writeAwaitingRowIds(stream.awaitingRowIds), [stream.awaitingRowIds]);
   // EventSource closes for good only on a non-200 response, which the guest routes send for a
   // missing, invalid, or ended session. Network drops reconnect on their own.
@@ -294,7 +294,7 @@ function GuestSession({ shareId }: { readonly shareId: string }) {
           onLoadEarlier: () => void loadEarlier(),
         };
 
-  // oxlint-disable-next-line marcode/no-unreasoned-state-sync -- sets document.title to the shared thread's title
+  // oxlint-disable-next-line marcode/no-unreasoned-state-sync -- ResizeObserver on the footer keeps it scrolled into view while following
   useEffect(() => {
     if (stream.view) document.title = stream.view.title;
   }, [stream.view]);
