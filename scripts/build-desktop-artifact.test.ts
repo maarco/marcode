@@ -750,8 +750,6 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
           "@opencode-ai/sdk": "^1.3.15",
           "@pierre/diffs": "1.3.0",
           "node-pty": "1.1.0",
-          "stream-chain": "4.2.5",
-          "stream-json": "3.6.0",
         },
         desktopDependencies: {
           "@napi-rs/keyring": "1.3.0",
@@ -764,8 +762,6 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
         "@cursor/sdk": "1.0.22",
         "@ff-labs/fff-node": "0.9.4",
         "node-pty": "1.1.0",
-        "stream-chain": "4.2.5",
-        "stream-json": "3.6.0",
         "@napi-rs/keyring": "1.3.0",
         "playwright-core": "1.60.0",
         "@ff-labs/fff-bin-darwin-arm64": "0.9.4",
