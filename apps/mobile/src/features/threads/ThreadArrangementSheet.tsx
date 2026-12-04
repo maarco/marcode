@@ -425,7 +425,7 @@ function ThreadArrangementSheet(props: { onClose: () => void }) {
                 className="flex-1"
                 style={{ overflow: "hidden" }}
               >
-                {/* oxlint-disable-next-line t3code/require-registered-list-scroll -- A full-screen Modal with an inline header; there is no navigation header to register with. */}
+                {/* oxlint-disable-next-line marcode/require-registered-list-scroll -- A full-screen Modal with an inline header; there is no navigation header to register with. */}
                 <LegendList
                   ref={list}
                   data={rows}

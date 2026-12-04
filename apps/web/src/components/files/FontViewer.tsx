@@ -51,7 +51,7 @@ export default function FontViewer(props: { readonly src: string; readonly name:
   const gt = useGT();
   const { theme, resolvedTheme, themeHalves } = useTheme();
   const [[background, foreground], setColors] = useState(fontColors);
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Read the host DOM's applied theme tokens so the sandboxed font preview receives the current palette.
+  // oxlint-disable-next-line marcode/no-unreasoned-state-sync -- Read the host DOM's applied theme tokens so the sandboxed font preview receives the current palette.
   useEffect(() => {
     // oxlint-disable-next-line react/set-state-in-effect -- Read tokens after useTheme applies the selected palette.
     setColors(fontColors());

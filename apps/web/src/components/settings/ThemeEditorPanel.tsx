@@ -476,7 +476,7 @@ export function ThemeEditorPanel({
     sourceTheme && getThemeColorsForMode(sourceTheme, activeAppearance)
       ? sourceTheme.syntax
       : undefined;
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- applies the draft theme to the document while the editor is open
+  // oxlint-disable-next-line marcode/no-unreasoned-state-sync -- applies the draft theme to the document while the editor is open
   useEffect(() => {
     if (!open) return;
     applyThemeColorPreview(

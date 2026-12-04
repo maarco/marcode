@@ -254,7 +254,7 @@ export function SnapShotCoordinator() {
   const rememberProject = useEffectEvent((projectKey: string) => {
     if (projectKey !== lastUsedProjectKey) setLastUsedProjectKey(projectKey);
   });
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Persist route changes without overwriting project choices from other tabs.
+  // oxlint-disable-next-line marcode/no-unreasoned-state-sync -- Persist route changes without overwriting project choices from other tabs.
   useEffect(() => {
     if (currentProjectKey) rememberProject(currentProjectKey);
   }, [currentProjectKey]);

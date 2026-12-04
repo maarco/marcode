@@ -979,7 +979,7 @@ export function AddProjectRepositoryScreen(props: {
   const gt = useGT();
   const messages = useMessages();
 
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- cancels the repository lookup when its screen unmounts
+  // oxlint-disable-next-line marcode/no-unreasoned-state-sync -- cancels the repository lookup when its screen unmounts
   useEffect(() => () => pendingLookup.current?.abort(), []);
 
   const changeRepositoryInput = (nextInput: string) => {

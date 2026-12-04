@@ -303,7 +303,7 @@ export function WorkflowRunsView({
   const targetTitle = shown?.run.title ?? gt`Workflow run`;
   const ready = Boolean(live.data && !live.error);
   const named = selectedRunId !== null;
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- keeps the right panel store's tab on the run shown
+  // oxlint-disable-next-line marcode/no-unreasoned-state-sync -- keeps the right panel store's tab on the run shown
   useEffect(() => {
     if (!ready || rememberedRunId !== null) return;
     const panels = useRightPanelStore.getState();

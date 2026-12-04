@@ -1738,7 +1738,7 @@ function ComposerPromptEditorTiptapInner(
   const onClipboardPasteCaptureStable = useStableCallback(onClipboardPasteCapture);
 
   const resumeEditingFocusRef = useRef(false);
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- preserves native selection focus across temporarily making the editor read-only for dictation
+  // oxlint-disable-next-line marcode/no-unreasoned-state-sync -- preserves native selection focus across temporarily making the editor read-only for dictation
   useEffect(() => {
     if (!editor) return;
     if (disabled && editor.isEditable) resumeEditingFocusRef.current = editor.view.hasFocus();
@@ -1964,7 +1964,7 @@ function ComposerPromptEditorTiptapInner(
 
   // Moving between a new-thread draft and a thread remounts the composer, so an open comment is
   // saved into the draft it leaves before this editor goes.
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- saves an open citation comment into the outgoing draft when the editor unmounts
+  // oxlint-disable-next-line marcode/no-unreasoned-state-sync -- saves an open citation comment into the outgoing draft when the editor unmounts
   useLayoutEffect(
     () => () => {
       if (editor && !editor.isDestroyed) {
@@ -1975,7 +1975,7 @@ function ComposerPromptEditorTiptapInner(
   );
 
   // Reconcile loaded or switched provider skills and models without rebuilding citation node views.
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- replaces skill and model chip nodes in the Tiptap document when the provider skill or model list loads or changes
+  // oxlint-disable-next-line marcode/no-unreasoned-state-sync -- replaces skill and model chip nodes in the Tiptap document when the provider skill or model list loads or changes
   useEffect(() => {
     if (!editor || literalText) return;
     const replacements = skillChipReplacements(
@@ -1986,7 +1986,7 @@ function ComposerPromptEditorTiptapInner(
     if (replacements.length > 0) replaceSkillChips(editor, replacements);
   }, [editor, literalText, modelKeys, skills]);
 
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- keeps the mounted editor's visible text anchored while its DOM width changes
+  // oxlint-disable-next-line marcode/no-unreasoned-state-sync -- keeps the mounted editor's visible text anchored while its DOM width changes
   useLayoutEffect(() => {
     if (editor) return preserveReadingPosition(editor.view.dom);
   }, [editor]);

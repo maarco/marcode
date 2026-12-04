@@ -62,7 +62,7 @@ export function OfficePages(props: {
   }, [mounted, props.pages.length]);
   // A page laid out or mounted after the request takes the scroll when its row mounts, unless the reader moves first.
   const pendingScroll = useRef<{ index: number; y: number; top: number }>(undefined);
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Drop a scroll request for a page the new page list does not have, so a later document never takes it.
+  // oxlint-disable-next-line marcode/no-unreasoned-state-sync -- Drop a scroll request for a page the new page list does not have, so a later document never takes it.
   useEffect(() => {
     if ((pendingScroll.current?.index ?? 0) >= props.pages.length)
       pendingScroll.current = undefined;

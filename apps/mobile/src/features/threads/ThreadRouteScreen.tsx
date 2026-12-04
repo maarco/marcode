@@ -398,7 +398,7 @@ function UnavailableThreadDraftRedirect(props: { readonly environmentId: Environ
     );
   });
   // A route under another screen waits until it is shown again: replace acts on the focused route.
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- replaces this route with a new draft thread route once it is focused
+  // oxlint-disable-next-line marcode/no-unreasoned-state-sync -- replaces this route with a new draft thread route once it is focused
   useEffect(() => {
     if (isFocused) openDraft();
   }, [isFocused]);

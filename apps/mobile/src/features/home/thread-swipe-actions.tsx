@@ -199,7 +199,7 @@ export function useSwipeableScrollGate(options?: {
     },
     [clearSettle, settleScroll],
   );
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- clears the scroll settle timer and active scroll gate on unmount
+  // oxlint-disable-next-line marcode/no-unreasoned-state-sync -- clears the scroll settle timer and active scroll gate on unmount
   useEffect(
     () => () => {
       clearSettle();
