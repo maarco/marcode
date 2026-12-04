@@ -3,8 +3,10 @@ import { expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 
 import { act, render } from "../../../test/render";
-import { useRightPanelStore } from "../../rightPanelStore";
+import { openFileInFloatingEditor } from "../../editor/open-floating-file";
 import { ProjectContentSearchDialog } from "./ProjectContentSearchDialog";
+
+vi.mock("../../editor/open-floating-file", () => ({ openFileInFloatingEditor: vi.fn() }));
 
 const threadRef = {
   environmentId: EnvironmentId.make("local"),
@@ -50,7 +52,8 @@ vi.mock("~/state/queries", async (original) => ({
 }));
 
 it("ignores composing keys in the search", async () => {
-  using openFile = vi.spyOn(useRightPanelStore.getState(), "openFile").mockImplementation(() => {});
+  const openFile = vi.mocked(openFileInFloatingEditor);
+  openFile.mockClear();
   const onOpenChange = vi.fn();
   await using _screen = await render(<ProjectContentSearchDialog onOpenChange={onOpenChange} />);
   const input = page.getByRole("combobox");
@@ -70,7 +73,13 @@ it("ignores composing keys in the search", async () => {
 
   await userEvent.keyboard("{Enter}");
   expect(onOpenChange).toHaveBeenCalledExactlyOnceWith(false);
-  expect(openFile).toHaveBeenCalledExactlyOnceWith(threadRef, "a.ts", 1);
+  expect(openFile).toHaveBeenCalledExactlyOnceWith({
+    environmentId: threadRef.environmentId,
+    workspacePath: "/workspace",
+    relativePath: "a.ts",
+    assetThreadId: threadRef.threadId,
+    line: 1,
+  });
 });
 
 it("keeps typing in the search after clicking an option toggle", async () => {

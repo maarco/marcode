@@ -112,6 +112,7 @@ vi.mock("~/editorPreferences", () => ({
     return { _tag: "Success" };
   },
 }));
+vi.mock("~/editor/open-floating-file", () => ({ openFileInFloatingEditor: vi.fn() }));
 vi.mock("~/fileContextMenu", () => ({ useFileContextMenuHandler: () => () => {} }));
 vi.mock("~/browser/useOpenLink", () => ({ useOpenLink: () => async () => {} }));
 vi.mock("./diffs/DiffCommentAnnotation", () => ({ DiffCommentAnnotation: () => null }));
@@ -147,7 +148,8 @@ vi.mock("./DiffFilePathCopyButton", () => ({ DiffFilePathCopyButton: () => null 
 import DiffPanel from "./DiffPanel";
 import { DraftId, useComposerDraftStore } from "~/composerDraftStore";
 import { useDiffPanelSessionStore, useDiffPanelStore } from "~/diffPanelStore";
-import { selectThreadRightPanelState, useRightPanelStore } from "~/rightPanelStore";
+import { useRightPanelStore } from "~/rightPanelStore";
+import { openFileInFloatingEditor } from "~/editor/open-floating-file";
 
 const cwd = "/project-worktree";
 const errorMessage = "Could not find a common commit between 'origin/orphan' and HEAD.";
@@ -303,6 +305,7 @@ it.each([
 );
 
 it("opens a repository-relative file from a nested project without a remote", async () => {
+  vi.mocked(openFileInFloatingEditor).mockClear();
   using context = setup("origin/orphan");
   state.thread = { ...state.thread!, worktreePath: null };
   const path = "project/back\\slash.txt";
@@ -327,9 +330,11 @@ it("opens a repository-relative file from a nested project without a remote", as
     </RegistryContext.Provider>,
   );
   await userEvent.click(screen.getByText(path, { exact: true }));
-  expect(
-    selectThreadRightPanelState(useRightPanelStore.getState().byThreadKey, context.threadRef),
-  ).toMatchObject({ activeSurfaceId: "file:back\\slash.txt" });
+  expect(openFileInFloatingEditor).toHaveBeenCalledExactlyOnceWith({
+    environmentId: context.threadRef.environmentId,
+    workspacePath: "/project",
+    relativePath: "back\\slash.txt",
+  });
 });
 
 // The file panel reads below the thread's folder; anything else goes to the editor.
@@ -340,6 +345,7 @@ it.each([
   { repository: `${cwd}/a:repo`, surface: null },
   { repository: "/elsewhere/api", surface: null },
 ])("opens a selected repository's changed file at $repository", async ({ repository, surface }) => {
+  vi.mocked(openFileInFloatingEditor).mockClear();
   using context = setup(null);
   const path = "notes.txt";
   const metadata = preview();
@@ -369,11 +375,15 @@ it.each([
     </RegistryContext.Provider>,
   );
   await userEvent.click(screen.getByText(path, { exact: true }));
-  const { activeSurfaceId } = selectThreadRightPanelState(
-    useRightPanelStore.getState().byThreadKey,
-    context.threadRef,
-  );
-  expect(activeSurfaceId?.startsWith("file:") ? activeSurfaceId : null).toBe(surface);
+  if (surface !== null) {
+    expect(openFileInFloatingEditor).toHaveBeenCalledExactlyOnceWith({
+      environmentId: context.threadRef.environmentId,
+      workspacePath: cwd,
+      relativePath: surface.slice("file:".length),
+    });
+  } else {
+    expect(openFileInFloatingEditor).not.toHaveBeenCalled();
+  }
   expect(state.editorOpens).toEqual(surface === null ? [`${repository}/${path}`] : []);
 });
 
@@ -766,6 +776,7 @@ it.each([
 });
 
 it("opens a tool call diff expanded and uses the path its agent recorded", async () => {
+  vi.mocked(openFileInFloatingEditor).mockClear();
   using context = setup("origin/orphan");
   state.diffFilesCollapsed = true;
   // A local thread in a project that is the repository's apps/web folder.
@@ -797,11 +808,11 @@ it("opens a tool call diff expanded and uses the path its agent recorded", async
     .element(screen.getByRole("button", { name: "Collapse src/a.ts", exact: true }))
     .toHaveAttribute("aria-expanded", "true");
   await userEvent.click(screen.getByText("src/a.ts", { exact: true }));
-  await vi.waitFor(() =>
-    expect(
-      selectThreadRightPanelState(useRightPanelStore.getState().byThreadKey, context.threadRef),
-    ).toMatchObject({ activeSurfaceId: "file:src/a.ts" }),
-  );
+  expect(openFileInFloatingEditor).toHaveBeenCalledExactlyOnceWith({
+    environmentId: context.threadRef.environmentId,
+    workspacePath: "/repo/apps/web",
+    relativePath: "src/a.ts",
+  });
 });
 
 it("filters base-ref dropdown rows against the search query", async () => {

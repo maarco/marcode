@@ -697,7 +697,8 @@ describe("ChatMarkdown workspace file opens", () => {
     expect(openFile).toHaveBeenCalledExactlyOnceWith({
       environmentId: scratchThread.environmentId,
       workspacePath: "/repo-a",
-      relativePath: "/repo-a/packages/state/filesystem.ts",
+      relativePath: "packages/state/filesystem.ts",
+      line: undefined,
       assetThreadId: scratchThread.threadId,
     });
   });
