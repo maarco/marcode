@@ -167,8 +167,7 @@ describe("DesktopPreReadyPlatform", () => {
     });
     writeFileSyncMock.mockImplementation((path: string, contents: string | Buffer) => {
       if (path === "/xdg/applications/marcode.desktop") desktopEntry = String(contents);
-      if (path === "/xdg/icons/marcode.desktop.png")
-        iconInstalled = Buffer.compare(Buffer.from(contents), iconBytes) === 0;
+      if (path === iconPath) iconInstalled = Buffer.compare(Buffer.from(contents), iconBytes) === 0;
     });
 
     return Effect.scoped(

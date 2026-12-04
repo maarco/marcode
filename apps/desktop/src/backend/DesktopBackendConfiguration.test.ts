@@ -29,14 +29,6 @@ import * as DesktopAppSettings from "../settings/DesktopAppSettings.ts";
 import * as DesktopWslEnvironment from "../wsl/DesktopWslEnvironment.ts";
 import * as DesktopWslServerTree from "../wsl/DesktopWslServerTree.ts";
 
-const restoreEnv = (name: string, value: string | undefined) => {
-  if (value === undefined) {
-    delete process.env[name];
-  } else {
-    process.env[name] = value;
-  }
-};
-
 const layerShellEnvironment = (prepared = true) =>
   Layer.succeed(DesktopShellEnvironment.DesktopShellEnvironment, {
     installIntoProcess: Effect.succeed(prepared),
@@ -599,16 +591,11 @@ describe("DesktopBackendConfiguration", () => {
 
   it.effect("resolveWsl keeps the staged runtime when the mounted tree fails too", () => {
     const stagedAppRoot = "/home/test/.marcode/wsl-runtime/cache";
-    const invalidatedRuntimeIds: string[] = [];
     return withPackagedWslHarness(
       {
         archiveHash: "d".repeat(64),
         wsl: () => ({
           prepareRuntime: () => ({ ok: true, linuxAppRoot: stagedAppRoot }),
-          invalidateRuntime: (_distro: string | null, runtimeId: string) =>
-            Effect.sync(() => {
-              invalidatedRuntimeIds.push(runtimeId);
-            }),
           probeRuntime: () => ({
             ok: false,
             reason: "unsupported CPU architecture or incompatible system libraries",
@@ -628,7 +615,6 @@ describe("DesktopBackendConfiguration", () => {
 
           assert.isTrue(failure.fatal);
           assert.include(failure.reason, "unsupported CPU architecture");
-          assert.deepEqual(invalidatedRuntimeIds, []);
         }),
     );
   });
