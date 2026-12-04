@@ -568,6 +568,9 @@ const ProjectScriptsControl = forwardRef<ProjectScriptsControlHandle, ProjectScr
               </MenuPopup>
             </Menu>
           </ActionGroup>
+        ) : flat ? (
+          // ── Marcode fork seam ── the floating pill keeps its own add button when no scripts exist.
+          flatAddActionControl
         ) : scripts.length > 0 || importableScripts.length > 0 ? (
           isPanel ? (
             <div
