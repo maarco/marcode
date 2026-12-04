@@ -65,7 +65,7 @@ export function runServicePreflight(input: {
       reason: `Could not read this database to confirm t3@${version} supports it.`,
     };
   }
-  const knownIds = new Set(migrationManifest.map(([id]) => id));
+  const knownIds = new Set<number>(migrationManifest.map(([id]) => id));
   const upstreamHead = Math.max(...migrationManifest.filter(([id]) => id < 9000).map(([id]) => id));
   const newer = recorded
     .filter(({ id }) => !knownIds.has(id) && (id > upstreamHead || id > BUILD_MIGRATION_HEAD))

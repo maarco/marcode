@@ -58,6 +58,8 @@ const project: OrchestrationProjectShell = {
   id: PROJECT_ID,
   title: "Project",
   workspaceRoot: "/workspace/project",
+  workspaceLayoutVersion: 0,
+  workspaceLayout: [],
   defaultModelSelection: null,
   scripts: [],
   repositoryIdentity: {

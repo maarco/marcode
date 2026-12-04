@@ -1035,6 +1035,7 @@ const make = Effect.gen(function* () {
     }
     const origin = parsedOrigin.origin;
     const environmentId = yield* environment.getEnvironmentId;
+    // Use the persisted relay URL; MARCODE_RELAY_URL may have changed since linking.
     const relayUrlValue = bytesToString(relayUrl.value);
     const cloudUserIdValue = bytesToString(cloudUserId.value);
     const proof = yield* makeManagedTunnelRecoveryProof({

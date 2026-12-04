@@ -11,6 +11,7 @@ export const browserApiCorsAllowedHeaders = [
 ] as const;
 
 export const DESKTOP_RENDERER_ORIGINS = [
+  // Marcode registers marcode:// (see ElectronProtocol.ts); the t3code:// origins stay for builds that predate the rename.
   "marcode://app",
   "marcode-dev://app",
   "t3code://app",

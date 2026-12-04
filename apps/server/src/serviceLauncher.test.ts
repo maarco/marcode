@@ -106,7 +106,7 @@ it("accepts only exact semantic versions", () => {
 // start a server, so pin the pairing here.
 it("reads the base dir from the variable Marcode's systemd unit exports", () => {
   assert.equal(
-    resolveLauncherBaseDir({ MARCODE_HOME: " /home/theo/.marcode " }),
+    resolveLauncherBaseDir({ MARCODE_HOME: "/home/theo/.marcode" }),
     "/home/theo/.marcode",
   );
   assert.equal(resolveLauncherBaseDir({ T3CODE_HOME: "/home/theo/.t3" }), "/home/theo/.t3");

@@ -162,7 +162,10 @@ function serverOsFromNodePlatform(platform: string): ClientOs {
 export const make = Effect.gen(function* () {
   const telemetryConfig = yield* TelemetryEnvConfig;
   const hostEnvironment = yield* HostProcess.Environment;
-  const awaitingShellConsent = hostEnvironment.T3CODE_DESKTOP_SHELL_DISCOVERY_PENDING === "1";
+  const pendingShellConsent = () =>
+    hostEnvironment.MARCODE_DESKTOP_SHELL_DISCOVERY_PENDING ??
+    hostEnvironment.T3CODE_DESKTOP_SHELL_DISCOVERY_PENDING;
+  const awaitingShellConsent = pendingShellConsent() === "1";
   const enabledByDefault = !isCiEnvironment(hostEnvironment);
   const enabledAtStartup = Option.getOrElse(telemetryConfig.enabled, () => enabledByDefault);
   // A managed policy can switch analytics off over the environment, never on.
@@ -173,15 +176,16 @@ export const make = Effect.gen(function* () {
     if (!enabledAtStartup || !policyAllows || isDoNotTrackSet(hostEnvironment))
       return Effect.succeed(false);
     if (!awaitingShellConsent) return Effect.succeed(true);
-    if (hostEnvironment.T3CODE_DESKTOP_SHELL_DISCOVERY_PENDING === "1")
-      return Effect.succeed(false);
-    const preference = hostEnvironment.T3CODE_TELEMETRY_ENABLED;
-    return Config.Boolean("T3CODE_TELEMETRY_ENABLED").pipe(
+    if (pendingShellConsent() === "1") return Effect.succeed(false);
+    const preference =
+      hostEnvironment.MARCODE_TELEMETRY_ENABLED ?? hostEnvironment.T3CODE_TELEMETRY_ENABLED;
+    return Config.Boolean("MARCODE_TELEMETRY_ENABLED").pipe(
+      Config.orElse(() => Config.Boolean("T3CODE_TELEMETRY_ENABLED")),
       Config.withDefault(enabledByDefault),
       Effect.provideService(
         ConfigProvider.ConfigProvider,
         ConfigProvider.fromEnv({
-          env: preference === undefined ? {} : { T3CODE_TELEMETRY_ENABLED: preference },
+          env: preference === undefined ? {} : { MARCODE_TELEMETRY_ENABLED: preference },
         }),
       ),
       Effect.orElseSucceed(() => false),

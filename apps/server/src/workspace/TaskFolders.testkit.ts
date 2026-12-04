@@ -90,6 +90,8 @@ export const layerTaskFoldersWithGit = (
     updatedAt: "2026-06-21T00:00:00.000Z",
     deletedAt: null,
     workspaceRoot: state.workspaceRoot,
+    workspaceLayoutVersion: 0,
+    workspaceLayout: [],
     trackedFolders: state.trackedFolders,
   });
   return TaskFolders.layer.pipe(

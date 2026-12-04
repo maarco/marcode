@@ -200,7 +200,10 @@ const hasLiveServer = (statePath: string) =>
 
 const resolveThemePaths = Effect.fn(function* (explicitBaseDir: Option.Option<string>) {
   const marcodeHome = Option.filter(yield* envMarcodeHome, (value) => value.trim().length > 0);
-  const legacyHome = Option.filter(yield* Config.String("T3CODE_HOME").pipe(Config.option), (value) => value.trim().length > 0);
+  const legacyHome = Option.filter(
+    yield* Config.String("T3CODE_HOME").pipe(Config.option),
+    (value) => value.trim().length > 0,
+  );
   const envHome = Option.orElse(marcodeHome, () => legacyHome);
   const configuredBaseDir = Option.orElse(explicitBaseDir, () => envHome);
   const baseDir = yield* resolveBaseDir(Option.getOrUndefined(configuredBaseDir));

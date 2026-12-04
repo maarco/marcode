@@ -65,6 +65,7 @@ import Migration0052 from "./Migrations/052_ProjectionThreadMessageContext.ts";
 import Migration0053 from "./Migrations/053_ProjectionThreadTitleState.ts";
 import Migration0054 from "./Migrations/054_PullRequestFilesViewed.ts";
 import Migration0055 from "./Migrations/055_ProjectionThreadsAutoSettleDisabledAt.ts";
+// Upstream 055-076 arrive at Marcode ids 056-077 (+1 offset after 033); filenames keep the upstream number.
 import Migration0056 from "./Migrations/055_OrchestrationV2.ts";
 import Migration0057 from "./Migrations/056_RemoveRedundantProjectionIndexes.ts";
 import Migration0058 from "./Migrations/057_ScheduledTaskWebhooks.ts";
@@ -140,6 +141,10 @@ import Migration0127 from "./Migrations/126_ScheduledTaskPendingOutcome.ts";
 import Migration0128 from "./Migrations/127_ScheduledRunPromptIndex.ts";
 import { marcodeMigrationEntries } from "./marcodeMigrations.ts";
 
+// IDs 1-55 are frozen deployed history (including the old Marcode 033 collision) and must
+// never be renumbered. Upstream additions append as deployed migrations at Marcode's +1 offset
+// (upstream 055-076 are 056-077); new Marcode-only migrations use the 9000+ registry in
+// marcodeMigrations.ts instead of being interleaved into this list.
 const deployedMigrationEntries = [
   [1, "OrchestrationEvents", Migration0001],
   [2, "OrchestrationCommandReceipts", Migration0002],
@@ -196,6 +201,7 @@ const deployedMigrationEntries = [
   [53, "ProjectionThreadTitleState", Migration0053],
   [54, "PullRequestFilesViewed", Migration0054],
   [55, "ProjectionThreadsAutoSettleDisabledAt", Migration0055],
+  // Upstream 055 (OrchestrationV2) is Marcode id 056: Marcode ids run +1 after 033.
   // Preserve this migration's schema. Future V2 schema changes need new migrations.
   [56, "OrchestrationV2", Migration0056],
   [57, "RemoveRedundantProjectionIndexes", Migration0057],
@@ -318,7 +324,10 @@ const assertV2MigrationsCanRun = Effect.fn("assertV2MigrationsCanRun")(function*
     readonly migration_id: number;
     readonly name: string;
   }>`SELECT migration_id, name FROM effect_sql_migrations`;
-  const skipped = skippedV2Migrations(recorded.map((row) => ({ id: row.migration_id, name: row.name })), throughId);
+  const skipped = skippedV2Migrations(
+    recorded.map((row) => ({ id: row.migration_id, name: row.name })),
+    throughId,
+  );
   if (skipped.length === 0) return;
   return yield* new Migrator.MigrationError({
     kind: "BadState",
@@ -375,12 +384,17 @@ const applyUnrecordedMigrationsBelowLatest = Effect.fn("applyUnrecordedMigration
 // Include holes below a high Marcode ID: the CLI must hold ownership before filling them.
 export const hasPendingMigrations = Effect.fn("hasPendingMigrations")(function* () {
   const sql = yield* SqlClient.SqlClient;
-  const tables = yield* sql`SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'effect_sql_migrations'`;
+  const tables =
+    yield* sql`SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'effect_sql_migrations'`;
   if (tables.length === 0) return true;
-  const rows = yield* sql<{ readonly migration_id: number }>`SELECT migration_id FROM effect_sql_migrations`;
+  const rows = yield* sql<{
+    readonly migration_id: number;
+  }>`SELECT migration_id FROM effect_sql_migrations`;
   const ids = new Set(rows.map((row) => row.migration_id));
   const latest = Math.max(0, ...ids);
-  return migrationEntries.some(([id]) => !ids.has(id) && (id > latest || id >= FIRST_V2_MIGRATION_ID));
+  return migrationEntries.some(
+    ([id]) => !ids.has(id) && (id > latest || id >= FIRST_V2_MIGRATION_ID),
+  );
 });
 
 const run = Migrator.make({});
@@ -395,32 +409,51 @@ export const runMigrations = Effect.fn("runMigrations")(function* ({
   const progress = yield* Effect.serviceOption(DatabaseMigrationProgress.DatabaseMigrationProgress);
   const hasPending = yield* hasPendingMigrations();
   if (hasPending) yield* Effect.log(DATABASE_MIGRATIONS_STARTED_MESSAGE);
-  const includesV2 = toMigrationInclusive === undefined || toMigrationInclusive >= FIRST_V2_MIGRATION_ID;
+  const includesV2 =
+    toMigrationInclusive === undefined || toMigrationInclusive >= FIRST_V2_MIGRATION_ID;
   if (includesV2) yield* assertV2MigrationsCanRun(toMigrationInclusive);
   const sql = yield* SqlClient.SqlClient;
-  const ledger = yield* sql`SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'effect_sql_migrations'`;
-  const rows = ledger.length === 0 ? [] : yield* sql<{ readonly migration_id: number }>`SELECT migration_id FROM effect_sql_migrations`;
+  const ledger =
+    yield* sql`SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'effect_sql_migrations'`;
+  const rows =
+    ledger.length === 0
+      ? []
+      : yield* sql<{
+          readonly migration_id: number;
+        }>`SELECT migration_id FROM effect_sql_migrations`;
   const ids = new Set(rows.map((row) => row.migration_id));
   const latestRecordedId = Math.max(0, ...ids);
-  const pending = migrationEntries.filter(([id]) =>
-    !ids.has(id) && (id > latestRecordedId || id >= FIRST_V2_MIGRATION_ID) &&
-    (toMigrationInclusive === undefined || id <= toMigrationInclusive),
+  const pending = migrationEntries.filter(
+    ([id]) =>
+      !ids.has(id) &&
+      (id > latestRecordedId || id >= FIRST_V2_MIGRATION_ID) &&
+      (toMigrationInclusive === undefined || id <= toMigrationInclusive),
   );
   const executedMigrations: Array<readonly [id: number, name: string]> = [];
   // Commit each migration independently, including holes below a 9000-series entry.
   yield* Effect.gen(function* () {
     for (const [index, [id, name]] of pending.entries()) {
-      if (Option.isSome(progress)) yield* Ref.set(progress.value.current, { current: index + 1, total: pending.length });
+      if (Option.isSome(progress))
+        yield* Ref.set(progress.value.current, { current: index + 1, total: pending.length });
       if (latestRecordedId > 0) {
-        yield* Effect.log(`${DATABASE_MIGRATION_PROGRESS_MESSAGE} (${index + 1} of ${pending.length})`).pipe(
-          Effect.annotateLogs({ migration: `${id}_${name}`, progress: `${index + 1} of ${pending.length}` }),
+        yield* Effect.log(
+          `${DATABASE_MIGRATION_PROGRESS_MESSAGE} (${index + 1} of ${pending.length})`,
+        ).pipe(
+          Effect.annotateLogs({
+            migration: `${id}_${name}`,
+            progress: `${index + 1} of ${pending.length}`,
+          }),
         );
       }
-      executedMigrations.push(...(id < latestRecordedId
-        ? yield* applyUnrecordedMigrationsBelowLatest(id)
-        : yield* run({ loader: makeMigrationLoader(id) })));
+      executedMigrations.push(
+        ...(id < latestRecordedId
+          ? yield* applyUnrecordedMigrationsBelowLatest(id)
+          : yield* run({ loader: makeMigrationLoader(id) })),
+      );
     }
-  }).pipe(Effect.ensuring(Option.isSome(progress) ? Ref.set(progress.value.current, null) : Effect.void));
+  }).pipe(
+    Effect.ensuring(Option.isSome(progress) ? Ref.set(progress.value.current, null) : Effect.void),
+  );
   const migrations = executedMigrations.map(([id, name]) => `${id}_${name}`);
   yield* migrations.length === 0
     ? Effect.logDebug("Database schema is current")

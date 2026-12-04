@@ -16,7 +16,6 @@ import {
 import { expect, it } from "@effect/vitest";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
-import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 
@@ -49,7 +48,9 @@ const projectRows: ReadonlyArray<ProjectRow> = [
   {
     projectId: ProjectId.make("project-a"),
     title: "Project A",
+    hasCustomTitle: false,
     workspaceRoot: "/tmp/project-a",
+    trackedFolders: [],
     defaultModelSelection: modelSelection,
     defaultThreadEnvMode: null,
     autoPull: false,
@@ -112,7 +113,9 @@ const projectRows: ReadonlyArray<ProjectRow> = [
   {
     projectId: ProjectId.make("project-b"),
     title: "Project B",
+    hasCustomTitle: false,
     workspaceRoot: "/tmp/project-b",
+    trackedFolders: [],
     defaultModelSelection: modelSelection,
     defaultThreadEnvMode: null,
     autoPull: false,
@@ -138,7 +141,9 @@ const projectRows: ReadonlyArray<ProjectRow> = [
   {
     projectId: ProjectId.make("project-deleted"),
     title: "Deleted Project",
+    hasCustomTitle: false,
     workspaceRoot: "/tmp/project-deleted",
+    trackedFolders: [],
     defaultModelSelection: null,
     defaultThreadEnvMode: null,
     autoPull: false,
@@ -192,7 +197,7 @@ function applyCommand(
     eventId: EventId.make("event:planned"),
     now: DateTime.makeUnsafe(now),
   });
-  return Result.isSuccess(planned) ? Effect.succeed(planned.success) : Effect.fail(planned.failure);
+  return Effect.fromResult(planned);
 }
 
 it.layer(NodeServices.layer)("decider project.workspace-layout.apply", (it) => {

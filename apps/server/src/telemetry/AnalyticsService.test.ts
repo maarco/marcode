@@ -133,8 +133,8 @@ const analyticsLayerWith = (
       ConfigProvider.layer(
         ConfigProvider.fromUnknown({
           ...telemetryEnv,
-          T3CODE_TELEMETRY_KEY: "phc_test_key",
-          T3CODE_TELEMETRY_HOST: "http://localhost",
+          MARCODE_POSTHOG_KEY: "phc_test_key",
+          MARCODE_POSTHOG_HOST: "http://localhost",
         }),
       ),
     ),

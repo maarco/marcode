@@ -63,10 +63,14 @@ export function serviceUnitEnvironmentValueOf(
   contents: string,
   name: "T3CODE_HOME" | "T3CODE_INSTALL_BIN_DIR",
 ): string | undefined {
-  const systemd = new RegExp(`^Environment=${name}=(.*)$`, "m").exec(contents)?.[1];
-  if (systemd !== undefined) return unquoteSystemdValue(systemd.trim());
-  const plist = new RegExp(`<key>${name}</key>\\s*<string>([^<]*)</string>`).exec(contents)?.[1];
-  return plist === undefined ? undefined : unescapeXmlText(plist);
+  // ── Marcode fork seam ── Marcode units export MARCODE_*; units from older builds export T3CODE_*.
+  for (const key of [name.replace("T3CODE_", "MARCODE_"), name]) {
+    const systemd = new RegExp(`^Environment=${key}=(.*)$`, "m").exec(contents)?.[1];
+    if (systemd !== undefined) return unquoteSystemdValue(systemd.trim());
+    const plist = new RegExp(`<key>${key}</key>\\s*<string>([^<]*)</string>`).exec(contents)?.[1];
+    if (plist !== undefined) return unescapeXmlText(plist);
+  }
+  return undefined;
 }
 
 export function serviceUnitBaseDirOf(contents: string): string | undefined {

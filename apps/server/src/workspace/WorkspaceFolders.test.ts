@@ -31,6 +31,8 @@ const layerFor = (project?: {
                 projectId,
                 title: "Project",
                 hasCustomTitle: false,
+                workspaceLayoutVersion: 0,
+                workspaceLayout: [],
                 defaultModelSelection: null,
                 defaultThreadEnvMode: null,
                 autoPull: false,

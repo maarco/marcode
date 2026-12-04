@@ -83,6 +83,8 @@ function project(input: {
     id: input.id as ProjectId,
     title: input.id,
     workspaceRoot: `/w/${input.id}`,
+    workspaceLayoutVersion: 0,
+    workspaceLayout: [],
     ...(input.repository
       ? {
           repositoryIdentity: {

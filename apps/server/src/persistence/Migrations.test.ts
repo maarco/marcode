@@ -45,7 +45,7 @@ it("keeps Marcode migration 33 and appends upstream thread lifecycle migrations"
       [39, "ProjectionThreadsPinOrderKey"],
       [40, "ProjectionProjectsDefaultThreadEnvMode"],
       [41, "ProjectionProjectFaviconPath"],
-      // The following are upstream migrations renumbered +1 on
+      // Marcode owns 42; the following are upstream migrations renumbered +1 on
       // the way in (upstream 042-047 -> Marcode 043-048) so applied ids never move.
       [42, "AuthSessionClientConnection"],
       // Added by the 761d4bac sync as upstream's 042-047.
@@ -74,7 +74,6 @@ it("keeps Marcode migration 33 and appends upstream thread lifecycle migrations"
     ids,
     [...ids].sort((left, right) => left - right),
   );
-
 });
 
 it("reserves a separate high-numbered namespace for future Marcode migrations", () => {
@@ -117,56 +116,61 @@ describe("runMigrations", () => {
     }).pipe(Effect.provide(NodeSqliteClient.layer({ filename: ":memory:" }))),
   );
 
-  it.effect("upgrades a database at exactly 55, then rechecks it without a write lock", () =>
-    Effect.gen(function* () {
-      const sql = yield* SqlClient.SqlClient;
-      yield* runMigrations({ toMigrationInclusive: 55 });
-      const current = yield* Ref.make<Progress | null>(null);
-      const steps: Array<Progress | null> = [];
-      const loggedSteps: Array<Progress | null> = [];
-      let output = "";
-      const pretty = Logger.consolePretty({ mode: "tty", colors: false });
-      const logger = Logger.make((options) => {
-        pretty.log(options);
-        if (String(options.message).startsWith(DATABASE_MIGRATION_PROGRESS_MESSAGE)) {
-          steps.push(Ref.getUnsafe(current));
-          loggedSteps.push(databaseMigrationProgress(output.slice(-4_000)));
-        }
-      });
-      assert.deepStrictEqual(
-        yield* runMigrations().pipe(
-          Effect.provideService(DatabaseMigrationProgress.DatabaseMigrationProgress, { current }),
-          Effect.provide(Logger.layer([logger], { mergeWithExisting: false })),
-          Effect.provideService(Console.Console, {
-            ...globalThis.console,
-            log: (...args) => {
-              output += `${NodeUtil.format(...args)}\n`;
-            },
-          }),
-        ),
-        upstreamAdditions,
-      );
-      assert.deepStrictEqual(
-        steps,
-        upstreamAdditions.map((_, index) => ({ current: index + 1, total: upstreamAdditions.length })),
-      );
-      assert.deepStrictEqual(loggedSteps, steps);
-      assert.isNull(yield* Ref.get(current));
-      assert.deepStrictEqual(
-        yield* runMigrations().pipe(
-          Effect.provideService(DatabaseMigrationProgress.DatabaseMigrationProgress, { current }),
-        ),
-        [],
-      );
-      assert.isNull(yield* Ref.get(current));
-      assert.deepStrictEqual(yield* history, migrationManifest);
-      assert.isAbove(yield* v2TableCount, 0);
+  it.effect(
+    "upgrades a Marcode database at exactly 55, then rechecks it without a write lock",
+    () =>
+      Effect.gen(function* () {
+        const sql = yield* SqlClient.SqlClient;
+        yield* runMigrations({ toMigrationInclusive: 55 });
+        const current = yield* Ref.make<Progress | null>(null);
+        const steps: Array<Progress | null> = [];
+        const loggedSteps: Array<Progress | null> = [];
+        let output = "";
+        const pretty = Logger.consolePretty({ mode: "tty", colors: false });
+        const logger = Logger.make((options) => {
+          pretty.log(options);
+          if (String(options.message).startsWith(DATABASE_MIGRATION_PROGRESS_MESSAGE)) {
+            steps.push(Ref.getUnsafe(current));
+            loggedSteps.push(databaseMigrationProgress(output.slice(-4_000)));
+          }
+        });
+        assert.deepStrictEqual(
+          yield* runMigrations().pipe(
+            Effect.provideService(DatabaseMigrationProgress.DatabaseMigrationProgress, { current }),
+            Effect.provide(Logger.layer([logger], { mergeWithExisting: false })),
+            Effect.provideService(Console.Console, {
+              ...globalThis.console,
+              log: (...args) => {
+                output += `${NodeUtil.format(...args)}\n`;
+              },
+            }),
+          ),
+          upstreamAdditions,
+        );
+        assert.deepStrictEqual(
+          steps,
+          upstreamAdditions.map((_, index) => ({
+            current: index + 1,
+            total: upstreamAdditions.length,
+          })),
+        );
+        assert.deepStrictEqual(loggedSteps, steps);
+        assert.isNull(yield* Ref.get(current));
+        assert.deepStrictEqual(
+          yield* runMigrations().pipe(
+            Effect.provideService(DatabaseMigrationProgress.DatabaseMigrationProgress, { current }),
+          ),
+          [],
+        );
+        assert.isNull(yield* Ref.get(current));
+        assert.deepStrictEqual(yield* history, migrationManifest);
+        assert.isAbove(yield* v2TableCount, 0);
 
-      // query_only rejects BEGIN IMMEDIATE, which CLI startup would otherwise take on the live database.
-      yield* sql`PRAGMA query_only = ON`;
-      assert.deepStrictEqual(yield* runMigrations(), []);
-      assert.deepStrictEqual(yield* history, migrationManifest);
-    }).pipe(Effect.provide(NodeSqliteClient.layer({ filename: ":memory:" }))),
+        // query_only rejects BEGIN IMMEDIATE, which CLI startup would otherwise take on the live database.
+        yield* sql`PRAGMA query_only = ON`;
+        assert.deepStrictEqual(yield* runMigrations(), []);
+        assert.deepStrictEqual(yield* history, migrationManifest);
+      }).pipe(Effect.provide(NodeSqliteClient.layer({ filename: ":memory:" }))),
   );
 
   it.effect("drops the unused correlation index and keeps correlation values", () =>
@@ -327,7 +331,7 @@ describe("runMigrations", () => {
       yield* runMigrations();
       yield* sql`
         INSERT INTO effect_sql_migrations (migration_id, name)
-        VALUES (${(Math.max(...migrationManifest.map(([id]) => id)) + 1)}, 'NewerV2Migration')
+        VALUES (${Math.max(...migrationManifest.map(([id]) => id)) + 1}, 'NewerV2Migration')
       `;
 
       assert.deepStrictEqual(yield* runMigrations(), []);
@@ -340,12 +344,24 @@ it.effect("registers every migration file", () =>
   Effect.gen(function* () {
     const fs = yield* FileSystem.FileSystem;
     const path = yield* Path.Path;
-    const files = (yield* fs.readDirectory(path.join(import.meta.dirname, "Migrations"))).flatMap((name) => {
-      const match = /^(\d+)_(\w+)\.ts$/.exec(name);
-      if (!match) return [];
-      const fileId = Number(match[1]);
-      return [[fileId >= 55 && match[2] !== "ProjectionThreadsAutoSettleDisabledAt" ? fileId + 1 : fileId, match[2]] as const];
-    });
-    assert.deepStrictEqual(files.toSorted(([a], [b]) => a - b), migrationManifest.filter(([id]) => id < 9000));
+    const files = (yield* fs.readDirectory(path.join(import.meta.dirname, "Migrations"))).flatMap(
+      (name) => {
+        const match = /^(\d+)_(\w+)\.ts$/.exec(name);
+        if (!match) return [];
+        const fileId = Number(match[1]);
+        return [
+          [
+            fileId >= 55 && match[2] !== "ProjectionThreadsAutoSettleDisabledAt"
+              ? fileId + 1
+              : fileId,
+            match[2],
+          ] as const,
+        ];
+      },
+    );
+    assert.deepStrictEqual(
+      files.toSorted(([a], [b]) => a - b),
+      migrationManifest.filter(([id]) => id < 9000),
+    );
   }).pipe(Effect.provide(NodeServices.layer)),
 );
