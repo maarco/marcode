@@ -861,13 +861,17 @@ export function TerminalViewport({
       const requestId = ++selectionActionRequestIdRef.current;
       selectionActionMenuOpenRef.current = true;
       try {
-        const clicked = await localApi.contextMenu.show(
-          [
-            { id: "add-to-chat", label: m(msg("Add to chat")) },
-            { id: "copy", label: m(msg("Copy")) },
-          ],
-          selected.position,
-        );
+        const clicked = await localApi.contextMenu
+          .show(
+            [
+              { id: "add-to-chat", label: m(msg("Add to chat")) },
+              { id: "copy", label: m(msg("Copy")) },
+            ],
+            selected.position,
+          )
+          .finally(() => {
+            selectionActionMenuOpenRef.current = false;
+          });
         if (requestId !== selectionActionRequestIdRef.current || clicked === null) return;
         if (clicked === "add-to-chat") {
           const current = readSelectionAction();
@@ -892,8 +896,6 @@ export function TerminalViewport({
             thrownErrorMessage(error, m) ?? m(msg("Unable to open the terminal context menu")),
           );
         }
-      } finally {
-        selectionActionMenuOpenRef.current = false;
       }
     };
 

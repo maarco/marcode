@@ -528,6 +528,7 @@ const finishedBlockFileLinkSources = new Map<string, BlockFileLinkSources>();
 let cachedBlockChars = 0;
 // Shared by every message, so the latest file-link open wins across the whole chat.
 let latestWorkspaceLookupRequestId = 0;
+const nextWorkspaceLookupRequestId = () => ++latestWorkspaceLookupRequestId;
 
 function fileLinkSourcesKey(
   text: string,
@@ -979,7 +980,7 @@ function useChatMarkdownState(
   const openFileInPanel = (fileLinkMeta: MarkdownFileLinkMeta, panelPath: string) => {
     if (!threadRef) return;
     // Every open supersedes pending lookups, including synchronous opens.
-    const lookupRequestId = ++latestWorkspaceLookupRequestId;
+    const lookupRequestId = nextWorkspaceLookupRequestId();
     const editorState = useEditorStore.getState();
     const activePane = editorState.panes.find((pane) => pane.id === editorState.activePaneId);
     const activeFileKey = activePane?.activePath ?? null;
