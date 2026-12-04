@@ -1563,7 +1563,7 @@ describe("DesktopWindow", () => {
           }
           const webPreferences: Electron.WebPreferences = { preload: "/repo/elsewhere/other.cjs" };
           willAttachWebview({ preventDefault: () => {} }, webPreferences, {
-            partition: "persist:t3code-preview-test",
+            partition: "persist:marcode-preview-test",
           });
 
           assert.deepEqual(webPreferences.additionalArguments, expected);
