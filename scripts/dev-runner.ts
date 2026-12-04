@@ -817,7 +817,7 @@ export const runDevRunnerWithInput = Effect.fn("dev-runner.runDevRunnerWithInput
     (input.marcodeHome?.trim() || undefined) ??
     worktreeHome ??
     (hostEnvironment.MARCODE_HOME?.trim() || undefined) ??
-    (hostEnvironment.T3CODE_HOME?.trim() || undefined);
+    (hostEnvironment.MARCODE_HOME?.trim() || undefined);
   const env = yield* createDevRunnerEnv({
     mode: input.mode,
     baseEnv: hostEnvironment,

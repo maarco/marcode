@@ -224,7 +224,7 @@ export function CaptureShortcutConfig({
         <>
           <p className="text-muted-foreground">
             <T>
-              Allow T3 Code to read your desktop settings. You'll review any changes here before
+              Allow Marcode to read your desktop settings. You'll review any changes here before
               saving.
             </T>
           </p>

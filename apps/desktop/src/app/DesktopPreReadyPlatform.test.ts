@@ -192,7 +192,7 @@ describe("DesktopPreReadyPlatform", () => {
         assert.equal(identity.desktopName, "marcode.desktop");
         assert.include(identity.desktopEntry ?? "", "Exec=/Applications/current.AppImage %U");
         assert.include(identity.desktopEntry ?? "", "Name=Marcode");
-        assert.include(identity.desktopEntry ?? "", "MimeType=x-scheme-handler/t3code;");
+        assert.include(identity.desktopEntry ?? "", "MimeType=x-scheme-handler/marcode;");
         assert.include(identity.desktopEntry ?? "", "Icon=/xdg/icons/marcode.desktop.png");
         assert.equal(
           copyFileSyncMock.mock.calls.length,

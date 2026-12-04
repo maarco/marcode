@@ -81,8 +81,8 @@ const RELEASE_ASSETS = {
 const VARIANT_CONFIG = {
   development: {
     appName: "Marcode Dev",
-    scheme: "t3code-dev",
-    iosBundleIdentifier: "com.t3tools.t3code.dev",
+    scheme: "marcode-dev",
+    iosBundleIdentifier: "com.t3tools.marcode.dev",
     androidPackage: "com.t3tools.marcode.dev",
     relyingParty: "clerk.t3.codes",
     assets: DEVELOPMENT_ASSETS,
@@ -97,8 +97,8 @@ const VARIANT_CONFIG = {
   },
   production: {
     appName: "Marcode",
-    scheme: "t3code",
-    iosBundleIdentifier: "com.t3tools.t3code",
+    scheme: "marcode",
+    iosBundleIdentifier: "com.t3tools.marcode",
     androidPackage: "com.t3tools.marcode",
     relyingParty: "clerk.t3.codes",
     assets: RELEASE_ASSETS,

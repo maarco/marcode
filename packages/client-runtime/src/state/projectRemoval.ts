@@ -71,7 +71,7 @@ export function planProjectRemoval<
       ? [
           resolve(
             msg(
-              "Those threads and any archived threads are deleted from T3 Code. Provider sessions are kept.",
+              "Those threads and any archived threads are deleted from Marcode. Provider sessions are kept.",
             ),
           ),
         ]
