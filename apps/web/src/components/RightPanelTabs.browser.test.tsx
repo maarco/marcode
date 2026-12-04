@@ -487,7 +487,7 @@ describe("add surface launcher", () => {
 
   it("ignores launcher shortcuts and Mod+T while a fallback context menu is open or the panel is closing", async () => {
     using _platform = vi.spyOn(navigator, "platform", "get").mockReturnValue("Linux x86_64");
-    const onAddFiles = vi.fn();
+    const onAddDiff = vi.fn();
     const tabs = (open: boolean) => (
       <RightPanelTabs
         {...(panel(DIFF_SURFACE).props as RightPanelTabsProps)}
@@ -495,7 +495,7 @@ describe("add surface launcher", () => {
         surfaces={[]}
         activeSurfaceId={null}
         keybindings={DEFAULT_RESOLVED_KEYBINDINGS}
-        onAddFiles={onAddFiles}
+        onAddDiff={onAddDiff}
       >
         {null}
       </RightPanelTabs>
@@ -506,19 +506,19 @@ describe("add surface launcher", () => {
       const menuPromise = showContextMenuFallback([{ id: "pin", label: "Pin thread" }]);
       await expect.element(page.getByRole("menuitem", { name: "Pin thread" })).toBeVisible();
 
-      await userEvent.keyboard("f");
+      await userEvent.keyboard("d");
       expect(await pressModT()).toBe(false);
-      expect(onAddFiles).not.toHaveBeenCalled();
-      expect(page.getByRole("menuitem", { name: /Files/ }).query()).toBeNull();
+      expect(onAddDiff).not.toHaveBeenCalled();
+      expect(page.getByRole("menuitem", { name: /Diff/ }).query()).toBeNull();
 
       await userEvent.keyboard("{Escape}");
       await expect(menuPromise).resolves.toBeNull();
-      await userEvent.keyboard("f");
-      expect(onAddFiles).toHaveBeenCalledTimes(1);
+      await userEvent.keyboard("d");
+      expect(onAddDiff).toHaveBeenCalledTimes(1);
 
       await screen.rerender(tabs(false));
-      await userEvent.keyboard("f");
-      expect(onAddFiles).toHaveBeenCalledTimes(1);
+      await userEvent.keyboard("d");
+      expect(onAddDiff).toHaveBeenCalledTimes(1);
       expect(document.querySelector("[data-surface-launcher-keys]")).toBeNull();
     } finally {
       dismissContextMenu(false);
@@ -527,15 +527,14 @@ describe("add surface launcher", () => {
 
   it("keeps menu focus and surface shortcuts working when Mod+T is pressed again while the Add menu is open", async () => {
     using _platform = vi.spyOn(navigator, "platform", "get").mockReturnValue("Linux x86_64");
-    const onAddFiles = vi.fn();
+    const onAddDiff = vi.fn();
     await using _screen = await render(
       <RightPanelTabs
         {...(panel(DIFF_SURFACE).props as RightPanelTabsProps)}
         open
-        surfaces={[]}
-        activeSurfaceId={null}
+        surfaces={[DIFF_SURFACE]}
         keybindings={DEFAULT_RESOLVED_KEYBINDINGS}
-        onAddFiles={onAddFiles}
+        onAddDiff={onAddDiff}
       >
         {null}
       </RightPanelTabs>,
@@ -554,9 +553,9 @@ describe("add surface launcher", () => {
       expect(menu.element().contains(document.activeElement)).toBe(true);
     });
 
-    await userEvent.keyboard("f");
+    await userEvent.keyboard("d");
     await vi.waitFor(() => {
-      expect(onAddFiles).toHaveBeenCalledTimes(1);
+      expect(onAddDiff).toHaveBeenCalledTimes(1);
     });
     await expect.element(menu).not.toBeInTheDocument();
   });

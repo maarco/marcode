@@ -3,6 +3,7 @@ import "~/index.css";
 import { expect, it, vi } from "vite-plus/test";
 import { page } from "vite-plus/test/browser";
 
+import { FLOATING_SURFACE_Z } from "../editor/floating-surface-z";
 import { render } from "../../test/render";
 import { RightPanelSheet } from "../components/RightPanelSheet";
 import { BrowserSurfaceSlot } from "./BrowserSurfaceSlot";
@@ -24,7 +25,7 @@ it("presents a webview in the right panel sheet above the sheet, and its overlay
   const sheetZIndex = Number(getComputedStyle(sheet!).zIndex);
   const webviewZIndex = useBrowserSurfaceStore.getState().byTabId["sheet-tab"]?.zIndex ?? 0;
 
-  expect(sheetZIndex).toBe(46);
+  expect(sheetZIndex).toBe(FLOATING_SURFACE_Z.portalOverlay);
   expect(webviewZIndex).toBeGreaterThan(sheetZIndex);
   // The sheet aria-hides the webview's fixed layer, so the slot must own it for screen readers.
   expect(sheet!.querySelector("[data-browser-surface-slot]")?.getAttribute("aria-owns")).toBe(
