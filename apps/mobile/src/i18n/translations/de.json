@@ -16,10 +16,10 @@
   "ece7c59acc26a52f": "Deltas werden aufgelöst",
   "72ff7998c0bc5796": "Dateien werden ausgecheckt",
   "f999afca00c8768e": "Stockt",
-  "1c0b60942485e277": [["organization"], " verwaltet die Updates von T3 Code."],
-  "3790963245580be2": [
+  "ca1d1f3221024f7f": [["organization"], " verwaltet die Updates von Marcode."],
+  "de44fedec7d32320": [
     ["organization"],
-    " verwaltet die Updates von T3 Code. Nur stabile Versionen können installiert werden."
+    " verwaltet die Updates von Marcode. Nur stabile Versionen können installiert werden."
   ],
   "78f24f0bffc911e5": [["organization"], " beschränkt Threads auf „Beaufsichtigt“."],
   "3d01047596ba4f86": [
@@ -61,7 +61,7 @@
   "173fdc5b4643db9d": "Auf diesem Rechner nicht installiert.",
   "844111bf06abda7b": "Benötigt Zugriff auf den Schlüsselbund, um die Cookies zu lesen.",
   "5200d1e06ba2b6af": "Kein Verschlüsselungsschlüssel in deinem Schlüsselbund. Melde dich einmal in diesem Browser an und versuche es dann erneut.",
-  "5ca851d41763ed6e": "Gib T3 Code in Systemeinstellungen → Datenschutz & Sicherheit den Festplattenvollzugriff und versuche es dann erneut.",
+  "60038d132850a5e8": "Gib Marcode in Systemeinstellungen → Datenschutz & Sicherheit den Festplattenvollzugriff und versuche es dann erneut.",
   "0014fd338f658c7e": "Beende zuerst den Browser, damit seine Cookie-Datenbank gelesen werden kann.",
   "a9c9b92f663fa340": "Der Import aus diesem Browser ist auf dieser Plattform nicht möglich.",
   "d8429a8868b599d8": "Auf den System-Schlüsselbund konnte nicht zugegriffen werden. Stelle sicher, dass der Schlüsselbund deines Desktops läuft und entsperrt ist, und versuche es dann erneut.",
@@ -2627,27 +2627,27 @@
     ["host"],
     " zu verbinden."
   ],
-  "c74f5d4944999841": [
-    "Dieser Client benötigt einen neueren Server. Aktualisiere T3 Code auf ",
+  "b2a590ee57861f2b": [
+    "Dieser Client benötigt einen neueren Server. Aktualisiere Marcode auf ",
     ["host"],
     ", um dich zu verbinden."
   ],
   "061db4286660c980": "Dieses Gerät ist offline",
   "7ada273df5553bca": "Dieses Gerät lädt noch seine T3-Connect-Anmeldung",
   "bc1e9f13486ec3a5": [["host"], " wartet darauf, dass jemand dieses Gerät genehmigt"],
-  "48914c27b7c236c1": [["host"], " verwendet eine ältere T3-Code-Version"],
+  "47b71d599db6a035": [["host"], " verwendet eine ältere T3-Code-Version"],
   "1264a8595d7f54c0": "Die Uhr dieses Geräts geht falsch",
   "7f1fbbeca06af652": [["host"], " ist nicht mit deinem T3-Connect-Konto verknüpft"],
   "a74cb03733de05dd": "T3 Connect hat einen Fehler zurückgegeben",
   "9cb566bb725d2984": ["Der Tunnel von ", ["host"], " wird noch eingerichtet"],
   "57dea97fc7fb406f": ["T3 Connect ist für ", ["host"], " nicht aktiviert"],
   "ec84381209552a7a": ["Der Tunnel von ", ["host"], " ist offline"],
-  "ff7dd3aab2eb7853": [
-    "Der Tunnel funktioniert, aber T3 Code auf ",
+  "c26c7e6e86ea5691": [
+    "Der Tunnel funktioniert, aber Marcode auf ",
     ["host"],
     " hat nicht geantwortet"
   ],
-  "d5e292bd317ce0f5": ["T3 Code auf ", ["host"], " hat eine unerwartete Antwort gesendet"],
+  "eec498462fff8ce3": ["Marcode auf ", ["host"], " hat eine unerwartete Antwort gesendet"],
   "1eaee247ae41504e": ["Die Tunneladresse von ", ["host"], " konnte nicht aufgelöst werden"],
   "e10f24b8aaffb6cc": ["Sichere Verbindung zum Tunnel von ", ["host"], " fehlgeschlagen"],
   "89afd6fd3f7e1da0": ["Der Tunnel von ", ["host"], " hat die Verbindung abgelehnt"],
@@ -2657,16 +2657,16 @@
   "c987a6d0235cc6c4": "Dieses Gerät kann T3 Connect nicht erreichen",
   "8f820ec6dbabefd2": ["Dieses Gerät kann den Tunnel von ", ["host"], " nicht erreichen"],
   "5ec39810fe974f5c": ["T3 Connect konnte den Tunnel von ", ["host"], " nicht erreichen"],
-  "51ae508ed80acee6": ["T3 Code auf ", ["host"], " hat dieses Gerät nicht akzeptiert"],
-  "0bdc021cb93821d7": ["T3 Code auf ", ["host"], " hat nicht geantwortet"],
+  "a13cbd7c8cd0f37d": ["Marcode auf ", ["host"], " hat dieses Gerät nicht akzeptiert"],
+  "695044cf0def5270": ["Marcode auf ", ["host"], " hat nicht geantwortet"],
   "bb54c41bcdcd711b": [
     "Prüfe auf ",
     ["host"],
     " Einstellungen > Freigabe & Zugriff oder führe `t3 connect status` aus."
   ],
-  "b3fb340aca1c3cf1": "Verbinde dieses Gerät mit dem Internet. T3 Code verbindet sich von selbst neu.",
-  "6c121f1343c70355": "Warte einen Moment. T3 Code versucht es von selbst erneut.",
-  "50aa3d832d08ed63": "Wenn es weiter wartet, lade T3 Code auf diesem Gerät neu oder starte es neu.",
+  "c7522fce4aeb00fb": "Verbinde dieses Gerät mit dem Internet. Marcode verbindet sich von selbst neu.",
+  "17c335e1acd09739": "Warte einen Moment. Marcode versucht es von selbst erneut.",
+  "048e5d50bb5fa077": "Wenn es weiter wartet, lade Marcode auf diesem Gerät neu oder starte es neu.",
   "d8acbd125d2486c5": [
     "Öffne auf einem Gerät, das bereits mit ",
     ["host"],
@@ -2686,7 +2686,7 @@
     ["host"],
     " aus."
   ],
-  "2cdb53a074eaf3e2": ["Aktualisiere T3 Code auf ", ["host"], "."],
+  "fdac956edb58d9e2": ["Aktualisiere Marcode auf ", ["host"], "."],
   "1bac9f2b328d0f1a": [
     "Aktiviere automatisches Datum und Uhrzeit auf diesem Gerät und auf ",
     ["host"],
@@ -2698,18 +2698,18 @@
     ["host"],
     " Einstellungen > Freigabe & Zugriff und aktiviere T3 Connect."
   ],
-  "5aa542d96a0586e4": "Warte eine Minute. T3 Code versucht es von selbst erneut.",
-  "da20a85d67fc4a71": "Warte ein paar Minuten. T3 Code versucht es von selbst erneut.",
+  "cbb6c77c90af51fd": "Warte eine Minute. Marcode versucht es von selbst erneut.",
+  "e458f730fd4a3da4": "Warte ein paar Minuten. Marcode versucht es von selbst erneut.",
   "e3f82d69d5f4af68": "Wenn es weiter fehlschlägt, kopiere die Diagnosedaten und melde den Fehler.",
-  "22c061bbf746d551": ["Stelle sicher, dass ", ["host"], " wach ist und T3 Code darauf läuft."],
+  "06022a8577bffeee": ["Stelle sicher, dass ", ["host"], " wach ist und Marcode darauf läuft."],
   "39eb7a38b5f05efa": [
     "Ein VPN oder Tailscale-Exit-Node auf ",
     ["host"],
     " kann den Tunnel blockieren (Port 7844). Deaktiviere ihn oder lass den Tunnel zu."
   ],
-  "3819e28f9f4791d8": ["Öffne T3 Code auf ", ["host"], " oder starte es neu."],
+  "5b565fdfe2c982aa": ["Öffne Marcode auf ", ["host"], " oder starte es neu."],
   "9bf7e48e6694d2cf": ["Stelle sicher, dass ", ["host"], " wach und online ist."],
-  "66be29976146fa46": "Starte T3 Code auf diesem Gerät neu.",
+  "e10d9a5106bc93ab": "Starte Marcode auf diesem Gerät neu.",
   "a06bdd94d9a766d7": [
     "Wenn es weiter fehlschlägt, entferne ",
     ["host"],
@@ -2727,11 +2727,11 @@
     ["host"],
     "."
   ],
-  "af6e26f55b8534f4": ["Stelle sicher, dass T3 Code auf ", ["host"], " läuft."],
+  "54b1178ac48bf185": ["Stelle sicher, dass Marcode auf ", ["host"], " läuft."],
   "908211dc25baaa25": "Versuche es erneut. Wenn es weiter fehlschlägt, kopiere die Diagnosedaten.",
   "d794ec1b0592d85a": "Dieses Gerät",
   "febd60fc49e52e52": ["Tunnel von ", ["host"]],
-  "77cf0dd437e97fc8": ["T3 Code auf ", ["host"]],
+  "439636ba9797ad06": ["Marcode auf ", ["host"]],
   "19525502f7f9d83d": "Ursache",
   "142615b813f083e3": "HTTP-Status",
   "5097e97ca9105f0b": "Versuche",
@@ -2745,8 +2745,8 @@
   "1a0b465bc6ae14a6": [["host"], " hat auf keiner gespeicherten Route geantwortet."],
   "f5ab5f07f6647836": ["Verbindungsprofil ", ["connectionId"], " ist nicht verfügbar."],
   "1b71a62f4551088c": ["Zugangsdaten der Verbindung ", ["connectionId"], " sind nicht verfügbar."],
-  "14c3786a3f156c23": [
-    "Unter dieser Adresse läuft jetzt eine andere T3 Code-Installation (",
+  "7d5dfc35cd7af2dd": [
+    "Unter dieser Adresse läuft jetzt eine andere Marcode-Installation (",
     ["actual"],
     ", nicht ",
     ["expected"],
@@ -2773,7 +2773,7 @@
     ],
     ")."
   ],
-  "c8b5aa11f271a13f": ["T3 Code auf ", ["host"], " war zu beschäftigt, um zu antworten."],
+  "031a68d845e0a775": ["Marcode auf ", ["host"], " war zu beschäftigt, um zu antworten."],
   "8abbb805af80b2a5": "Die Kopplungsdaten sind ungültig.",
   "f0d1a3ad1f6a872f": [
     "Diese Adresse führt zu ",
@@ -2784,12 +2784,12 @@
   "78b74c9039fcde9a": "Nur gespeicherte Bearer-Umgebungen können bearbeitet werden.",
   "3aebd53b885b54da": "Die gespeicherten Bearer-Zugangsdaten sind nicht verfügbar.",
   "91944040850cf263": "Die Bezeichnung der Umgebung darf nicht leer sein.",
-  "b621c5f18bf15dbe": [
-    "Aktualisiere T3 Code auf ",
+  "c53ed41a40f27a41": [
+    "Aktualisiere Marcode auf ",
     ["host"],
     " manuell; es kann sich nicht selbst aktualisieren."
   ],
-  "eb5348123c451d7e": [
+  "cf8d5ae93e6a9c2e": [
     ["host"],
     " ist nicht mit einer kompatiblen T3-Code-Version zurückgekommen."
   ],
@@ -2950,7 +2950,7 @@
   "95690dfe04bff138": ["Im Relay ist ein interner Fehler aufgetreten (", ["reason"], ")."],
   "451052f59781a678": "Zeitüberschreitung des Relays vor Abschluss der Anfrage (HTTP 504). Versuche es in ein paar Minuten erneut. Wenn es weiter fehlschlägt, kopiere beim Melden die Trace-ID.",
   "cd1b7f7fe4209f60": ["Das Relay hat unerwartet HTTP ", ["status"], " zurückgegeben."],
-  "9aaa21da01497d8d": "Eine Weile offline, daher wurde der T3-Connect-Tunnel entfernt. Starte T3 Code auf diesem Computer und aktualisiere es auf die neueste Version, um die Verbindung wiederherzustellen.",
+  "95fea302d40c0af9": "Eine Weile offline, daher wurde der T3-Connect-Tunnel entfernt. Starte Marcode auf diesem Computer und aktualisiere es auf die neueste Version, um die Verbindung wiederherzustellen.",
   "2047a3b7ca77f365": "Der DPoP-Nachweisschlüssel des Relays konnte nicht geladen werden.",
   "9516251633488486": "Zeitüberschreitung beim Austausch des DPoP-Zugriffstokens des Relays.",
   "1860144bdea16f13": "Zeitüberschreitung beim Auflisten der Relay-Umgebungen.",
@@ -3048,8 +3048,8 @@
   "e64a058cde21bcdc": "Aktualisiere Client und Server auf kompatible Versionen.",
   "2682ac8c9cb59733": "Upload fehlgeschlagen. Zum Wiederholen tippen.",
   "e8e07f50232cd188": "0 Byte",
-  "afdd4f7405c2b82b": [["size"], " MB"],
   "355422b3b11276a5": [["size"], " KB"],
+  "afdd4f7405c2b82b": [["size"], " MB"],
   "de748d475a22455f": [["count"], " MB"],
   "6cb5e268412dbce5": [["count"], " KB"],
   "8393d630bdc22274": [
@@ -3345,12 +3345,12 @@
   "94e485621988ab44": ["Pfad: ", ["path"]],
   "ff56417bdb195448": ["Umgebung: ", ["environment"]],
   "d4c2ae84e841347e": ["Dadurch werden ", ["count"], " gruppierte Projekteinträge entfernt."],
-  "883dcb0264d65bf1": "Diese Threads und alle archivierten Threads werden aus T3 Code gelöscht. Anbietersitzungen bleiben erhalten.",
-  "f8991a490732b907": "Alle archivierten Threads werden aus T3 Code gelöscht. Anbietersitzungen bleiben erhalten.",
+  "2436ae81a81a1e7e": "Diese Threads und alle archivierten Threads werden aus Marcode gelöscht. Anbietersitzungen bleiben erhalten.",
+  "73ef564e2b590067": "Alle archivierten Threads werden aus Marcode gelöscht. Anbietersitzungen bleiben erhalten.",
   "bebcd316dae945d9": "Dadurch werden nur die Projekteinträge entfernt, nicht die Dateien auf der Festplatte.",
   "35dbd4fa0d95b57e": "Andere Einträge in diesem gruppierten Projekt sind nicht betroffen.",
   "0e54bead1984a4c7": "Diese Aktion kann nicht rückgängig gemacht werden.",
-  "fc2ffe5f298d89fa": "Diese Umgebungssitzung ist nicht mehr gültig (invalid_credential). Lade die Seite neu oder beende T3 Code und öffne es erneut.",
+  "b3a8d6f3234b8453": "Diese Umgebungssitzung ist nicht mehr gültig (invalid_credential). Lade die Seite neu oder beende Marcode und öffne es erneut.",
   "f35ed412353e4761": "Die Umgebung hat nicht auf die PR-Anfrage geantwortet.",
   "fbd8f6c6e68baa18": "Die Umgebung wurde entfernt.",
   "d08ccb18ce9f350f": "Die HTTP-Verbindung der Umgebung ist nicht bereit.",
@@ -3590,7 +3590,7 @@
   "86fd5e56fce46f08": "Konfigurierter Hook",
   "983f531acc51c3c2": "Warum werde ich das gefragt?",
   "2f74dfe54d8347e3": "Vollzugriff überspringt Genehmigungen, aber eine Nachfrageregel in den Einstellungen des Agenten trifft auf diese Aktion zu, daher fragt er trotzdem. Entferne diese Regel oder schränke sie ein, um diese Nachfragen zu beenden.",
-  "ec72bcb7a2beb08b": "Vollzugriff überspringt Genehmigungen, aber der Agent hält trotzdem für einige eigene Sicherheitsprüfungen an, die keine Einstellung überspringen kann, etwa beim Löschen eines Pfads, den er nicht prüfen kann. T3 Code kann diese nicht abschalten. Prüfe also die Anfrage und genehmige sie, wenn sie deinen Erwartungen entspricht.",
+  "62b245023c9c5cba": "Vollzugriff überspringt Genehmigungen, aber der Agent hält trotzdem für einige eigene Sicherheitsprüfungen an, die keine Einstellung überspringen kann, etwa beim Löschen eines Pfads, den er nicht prüfen kann. Marcode kann diese nicht abschalten. Prüfe also die Anfrage und genehmige sie, wenn sie deinen Erwartungen entspricht.",
   "1c7d050a23500052": [
     [
       "count",
@@ -5549,15 +5549,15 @@
   "b6696b946a92478c": [["name"], " (Setup, beim Erledigen)"],
   "28876a1af0f91aaf": [["name"], " (Setup)"],
   "88cabe9d3d76aa3c": [["name"], " (beim Erledigen)"],
-  "1d532ae8b2574e59": [
+  "eb90bed7bf2f07ab": [
     "Dieser Prompt ist länger als ",
     ["maxLength"],
-    " Zeichen, daher hat T3 Code ihn nicht geöffnet."
+    " Zeichen, daher hat Marcode ihn nicht geöffnet."
   ],
-  "6c259b0d84925fb1": "Dieser Prompt enthielt nur unsichtbare Zeichen und ist daher möglicherweise schädlich. T3 Code hat ihn nicht geöffnet.",
-  "5ce2e1997e265e92": "Dieser Link verweist auf einen Pull Request, den T3 Code nicht lesen kann.",
+  "60f79d97ec0c85ce": "Dieser Prompt enthielt nur unsichtbare Zeichen und ist daher möglicherweise schädlich. Marcode hat ihn nicht geöffnet.",
+  "a32a3cddc84c8454": "Dieser Link verweist auf einen Pull Request, den Marcode nicht lesen kann.",
   "7e2a2a42f64ae9aa": "Dieser Link enthält keinen Prompt.",
-  "a1c2c8fb58478ef7": "Dieser Link verweist auf ein Repository, das T3 Code nicht lesen kann.",
+  "c82d8a618415ffe6": "Dieser Link verweist auf ein Repository, das Marcode nicht lesen kann.",
   "f6dd82054d2c8b75": [
     "Wenn du stoppst, sendet ",
     ["environment"],
@@ -5853,10 +5853,10 @@
   "67f96a9db7400aa3": "Aus Entwurf entfernen",
   "cf063d4a1ffd5c6e": "Durch diesen Kommentar wird die Nachricht zu lang zum Senden. Kürze ihn, um zu speichern und zu schließen.",
   "359a378d204fef31": "Dev",
-  "5d4dcc8a1fbee6bf": "Vorschau",
-  "11d80d67a8861a8c": "Beta",
+  "0b3b31056d3f17dd": "Nightly",
+  "c21c6f3442f3053d": "Marcode",
   "72204cfcf2944f48": "Mobile Steuerung für deine laufenden Coding-Umgebungen",
-  "4dff75c6cde64b6e": "T3 Code, Threads",
+  "a3239ee16c60b72f": "Marcode, Threads",
   "fef8fba3d31d6e90": ["Hochladen von ", ["name"], " wiederholen"],
   "c487d01b5d9e8bf4": [["name"], " wird hochgeladen, ", ["percent"], " %"],
   "6958c12e7c5bf16f": "Wiederholen",
@@ -6801,6 +6801,7 @@
   "25d449961765212f": "Benachrichtigungsberechtigungen konnten nicht gelesen werden.",
   "e2609c7786505d7f": "Benachrichtigungsberechtigungen konnten nicht angefordert werden.",
   "6a23e2b2e563f467": "Agenten-Benachrichtigungen",
+  "1d9935edba982a4c": "Marcode",
   "69da2e5010a95425": "Agentenarbeit läuft",
   "9d9c18268cdf1faf": "Verbindet",
   "3ef2f40a87c9dfca": "Archivierte Threads",
@@ -6866,10 +6867,10 @@
     ["reason"],
     " Für diesen Tab kannst du weiterhin den gestreamten Browser verwenden."
   ],
-  "dfeb121b3d5b58c6": ["T3 Code auf ", ["environment"], " aktualisieren"],
+  "8f07b9a9c66c66fc": ["Marcode auf ", ["environment"], " aktualisieren"],
   "75468727bc97f171": ["Keine Verbindung zu ", ["environment"]],
   "ef0966762e0bc8a2": [["host"], " nicht erreichbar"],
-  "af5b12bdf2165f3d": [
+  "db688c38f22cbdf7": [
     "Auf ",
     ["environment"],
     " läuft eine T3-Code-Version, die ihre localhost-Seiten nicht auf diesem Gerät öffnen kann. Aktualisiere sie dort und versuche es dann erneut."
@@ -6951,8 +6952,8 @@
   },
   "d3525873a1d4f72a": "Neuer Tab",
   "a7ddc2e3231f2462": "Umgebungen aktualisieren",
-  "b7a9f45c51f95881": ["Melde dich bei deinem T3-Konto an, um ", ["product"], " einzurichten."],
-  "bb42e5259b4a0da4": "Hilft dem T3 Code-Team, Verbindungsprobleme zu beheben. Traces enthalten Zeiten, Fehlertypen, eine ID für diese App-Sitzung und die App-Version, nie deine Threads, Prompts oder deinen Code. Du kannst das unter Einstellungen > Über T3 Code > Diagnose ändern.",
+  "dd5219474c993f1d": ["Sign in to your Marcode account to set up ", ["product"], "."],
+  "f2df5e4f0ee3bdbc": "Hilft dem Marcode-Team, Verbindungsprobleme zu beheben. Traces enthalten Zeiten, Fehlertypen, eine ID für diese App-Sitzung und die App-Version, nie deine Threads, Prompts oder deinen Code. Du kannst das unter Einstellungen > Über Marcode > Diagnose ändern.",
   "ec88a8212d95fe67": "Nicht mehr anzeigen",
   "e6c774f715d65012": "Verknüpfungsdatum nicht verfügbar",
   "94faa9bf76c95da8": ["Verknüpft ", ["date"]],
@@ -7048,13 +7049,13 @@
   "a35685d9ad9de747": "Verknüpfte Cloud-Umgebungen werden geladen.",
   "91ca3ba7b2f9d6b6": "Keine weiteren verknüpften Cloud-Umgebungen.",
   "25ac3bfd75b701a9": ["Neues Gerät bei ", ["environment"], " angemeldet"],
-  "dc169b011b0738a6": [
+  "24cfe8c0103a2650": [
     ["device"],
     " hat sich über ",
     ["product"],
-    " verbunden. Warst du das nicht, entferne es in T3 Code auf diesem Computer unter Einstellungen → Zugriff."
+    " verbunden. Warst du das nicht, entferne es in Marcode auf diesem Computer unter Einstellungen → Zugriff."
   ],
-  "c8b9648b261cadc6": [
+  "df8334a4bea44358": [
     [
       "count",
       "plural",
@@ -7065,7 +7066,7 @@
     ],
     " sich über ",
     ["product"],
-    " verbunden. Warst du das nicht, entferne sie in T3 Code auf diesem Computer unter Einstellungen → Zugriff."
+    " verbunden. Warst du das nicht, entferne sie in Marcode auf diesem Computer unter Einstellungen → Zugriff."
   ],
   "f4482215b2e1d77f": "Anfrage wartet nicht mehr",
   "e6ba1e177afbaf94": "Sie ist abgelaufen oder wurde anderswo beantwortet.",
@@ -7313,7 +7314,7 @@
   ],
   "93eb8ae0bf209025": "Absturzprotokoll wird gelesen…",
   "4429ccae147b2b2f": "Füge den Bericht in ein GitHub-Issue ein. Er enthält die App-Version, die JavaScript-Fehlermeldung und den Komponenten-Stack. Fehlermeldungen können Werte aus der App zitieren, also lies ihn vor dem Teilen durch.",
-  "58df920ec2681250": "Wenn die App abstürzt oder auf einen Fehler stößt, sendet sie die Fehlermeldung, den Stacktrace, die App-Version sowie Gerätemodell und Betriebssystemversion an das T3-Code-Team. Jeder Start sendet außerdem Startzeiten. Berichte tragen eine zufällige ID für diese Installation.",
+  "e2907a49291e74a6": "Wenn die App abstürzt oder auf einen Fehler stößt, sendet sie die Fehlermeldung, den Stacktrace, die App-Version sowie Gerätemodell und Betriebssystemversion an das T3-Code-Team. Jeder Start sendet außerdem Startzeiten. Berichte tragen eine zufällige ID für diese Installation.",
   "1dd993097b000338": "Diff konnte nicht angezeigt werden",
   "9f5803fbf9c4c9f2": "Versuch, die Diff-Ansicht erneut zu laden.",
   "6303d25312581389": "Diff erneut laden",
@@ -7387,11 +7388,6 @@
   "4999654db9f660b2": "Zurück zum Dokument",
   "5957c075ecbc3906": "Vorschau fehlgeschlagen",
   "c93f1b3dfbe58a92": "Zu groß zum Durchsuchen",
-  "c1d2d725cc63205d": [
-    "Durchsuchen funktioniert bis ",
-    ["size"],
-    ". Speichere die ZIP-Datei, um sie in einer anderen App zu öffnen."
-  ],
   "ea130b171ebcb8cd": "Download abgebrochen",
   "bde787813659d239": "Die ZIP-Datei wurde nicht heruntergeladen. Versuch es erneut, um ihre Dateien aufzulisten.",
   "b401dc3c2f7e61bb": "Diese ZIP-Datei konnte nicht heruntergeladen werden",
@@ -7414,6 +7410,11 @@
     " bei dieser Verbindung."
   ],
   "38c6c6f018794713": "Die ZIP-Datei wird heruntergeladen, damit ihre Dateien aufgelistet werden können.",
+  "c1d2d725cc63205d": [
+    "Durchsuchen funktioniert bis ",
+    ["size"],
+    ". Speichere die ZIP-Datei, um sie in einer anderen App zu öffnen."
+  ],
   "d54c1e5dcbd19298": "Dateien in der ZIP-Datei filtern",
   "1b3dad9b33723237": [
     [
@@ -7529,10 +7530,10 @@
   "20de429f218cecde": [["name"], " ist überlastet"],
   "cc68f10e6c5a1150": "Agents warten immer wieder, während das System Arbeitsspeicher freigibt, und reagieren eventuell nicht mehr. Den größten Agent zu stoppen hilft den übrigen.",
   "86bfd4007360f1b2": "Agents schlagen fehl, sobald die Festplatte voll ist. Entferne Worktrees, die du nicht mehr brauchst.",
-  "54088d2b7b56b87b": [
+  "e25e43306b9dfcca": [
     "Noch ",
     ["free"],
-    " frei, wo T3 Code seine Daten und Worktrees speichert. Agents schlagen fehl, sobald der Speicher voll ist. Entferne Worktrees, die du nicht mehr brauchst."
+    " frei, wo Marcode seine Daten und Worktrees speichert. Agents schlagen fehl, sobald der Speicher voll ist. Entferne Worktrees, die du nicht mehr brauchst."
   ],
   "79c1175191d93fb9": "Die Arbeit wartet die meiste Zeit auf eine freie CPU, daher laufen Agents und Builds langsam.",
   "a6932d527b6e3772": "Die Arbeit wartet die meiste Zeit auf Lese- und Schreibzugriffe der Festplatte, daher laufen Agents langsam.",
@@ -7796,7 +7797,7 @@
   "a20baba0c6f9c47f": "Umgebung verbinden",
   "ae0851d12d2bdf5d": "Issues aus den Projekten deiner Umgebungen erscheinen hier.",
   "d499607681259951": "Verbinde dich erneut, um Issues zu laden.",
-  "129754340233135d": "Aktualisiere den T3-Code-Server der Umgebung, um Issues zu durchsuchen.",
+  "ed42dd03dfdf42a4": "Aktualisiere den T3-Code-Server der Umgebung, um Issues zu durchsuchen.",
   "6302509a41c43566": "Füge in den Einstellungen eine Umgebung hinzu, um ihre Issues zu durchsuchen.",
   "fc6d5dcb13f10325": "Dieses Gerät darf die Versionskontrolle in dieser Umgebung nicht ändern.",
   "e3637d4c1e914b96": "Verbinde dich erneut, um Änderungen vorzunehmen.",
@@ -7813,6 +7814,7 @@
   "e5303c69b96c06dc": "Änderungen prüfen",
   "d06b4f34bb41ab30": "PR-Link oder Thread kopieren",
   "ee6c5844f9bfa854": "Mit Gast teilen",
+  "37217296b2d03faf": "In ein Projekt verschieben…",
   "338147cdb95ab166": "Auf einem anderen Rechner fortsetzen",
   "4e5476e3ca5fb3ab": ["Neuer Thread · ", ["environment"]],
   "f101ed3586e8039c": "Befehlspalette schließen",
@@ -7855,6 +7857,7 @@
   "b7dc7d87177ab427": "Das Projekt wurde erstellt, ist aber noch nicht auf diesem Gerät angekommen. Es erscheint in der Projektliste, sobald die Verbindung aufgeholt hat.",
   "f547f83be0bbe900": "Ohne ersten Commit erstellt",
   "9311d191093f2b50": ["Das ", ["provider"], "-Repository konnte nicht erstellt werden"],
+  "3b89afbe41e33667": "Ordnerpfad",
   "ea5758af01cd62b9": "Starte eine Umgebung oder verbinde sie erneut, bevor du ein Projekt hinzufügst.",
   "e0d8f72e5eb2c0a9": [["provider"], "-Repository"],
   "50202720d8a9c7b6": "Von einer Remote-URL klonen",
@@ -7878,6 +7881,9 @@
   "47d6ff1f1ce9259b": "Projekt erstellen",
   "773b27e0db18f18e": "Vorhandenes Projekt hinzufügen",
   "ba013365eeb16a3c": "Einen Ordner öffnen oder ein Repository klonen",
+  "a2b6a9bf7a33afb7": "Projektordner ändern",
+  "e7bd97e7e42f893c": "Arbeitsordner auswählen",
+  "39db243430e8a76e": "Ordner verwenden",
   "a0f6a0dbc5d114e1": "Auf diesem Gerät wartet noch eine Nachricht auf den Versand. Sende oder verwirf sie zuerst.",
   "36ece9a6a959f73c": "Das Klonen konnte nicht gestartet werden.",
   "314c0ce228e82d6e": "Klonziel",
@@ -10112,7 +10118,7 @@
   "67b629d0f2dcabdb": "Wenn ich darum bitte",
   "0c642bfe7530bfda": "Wenn du darum bittest, siehst du einen kurzen Bericht und sendest ihn, wenn du zustimmst.",
   "7649181bd2173f19": "Automatisch",
-  "1c3550ca6f3e631a": "Agenten melden auch selbstständig Probleme mit T3 Code, auf die sie stoßen.",
+  "9dbfa59c4348363c": "Agenten melden auch selbstständig Probleme mit Marcode, auf die sie stoßen.",
   "c8c52fccfab3ed12": "Inaktive Tage",
   "bd1801b4c1402c9f": "Standards für automatisches Erledigen unterscheiden sich",
   "a39859173ceced06": "Laufende und überwachende Threads im Bereich „In Arbeit“ bündeln. Sie rücken in der Liste wieder nach oben, sobald sie dich brauchen. Solange das aktiv ist, werden aktive Threads nach Zeit sortiert und können nicht verschoben werden.",
@@ -11131,12 +11137,13 @@
   "2d70e3b344c65591": "Die Unterhaltung konnte nicht angezeigt werden",
   "84f4cf2931251360": "Sende Feedback, um diese Anfrage abzulehnen",
   "071b8c1c6ac06f60": "Sende eine Nachricht, um abzulehnen und den Agenten umzulenken",
+  "4cf9f622f256004d": "Arbeitsordner fehlt",
   "3931dd33281646aa": "Aufgabe wird gestartet…",
   "1e4799a24780496c": "Prompt-Link kopieren",
   "c8b554791f39f200": [["title"], " ", ["before"], " → ", ["after"], " Tokens"],
   "a2195e7a986c1341": "Ausstehend",
   "c2cd1abeed1da46d": "Kontextkomprimierung",
-  "202218c66cf95127": "Von T3 Code gesendet",
+  "7e826fe3d39c7191": "Von Marcode gesendet",
   "c37f986818531665": "Ausstehende Nachricht bearbeiten",
   "de5331276861cb54": "Nachricht kopieren",
   "afe99176d9110617": "Ab dieser Antwort forken",
@@ -11491,6 +11498,16 @@
   ],
   "ad759f5617a56aad": "Sein Thread ist noch nicht verfügbar",
   "2a61b633ec5035a5": "Noch keine Agenten",
+  "16b4c53c12aac779": "Ordner auswählen",
+  "73ec94623d406aa9": "Ohne Projekt fortfahren",
+  "82bae19370780d87": "Erneut prüfen",
+  "498701a5b08b60f0": "Thread in ein Projekt verschieben",
+  "fcd156036dc2d6e9": "Der Arbeitsordner konnte nicht geändert werden.",
+  "6984eaf8ef935d1e": "Thread verschieben",
+  "0ee67c40e79362f8": "Arbeitsordner fehlt",
+  "2df76011417604dd": "Dieser Thread wird in einem leeren Ordner fortgesetzt. Der Gesprächsverlauf bleibt erhalten.",
+  "9ed416604a3e6a5f": "Der Gesprächsverlauf bleibt im Thread. Die Dateien bleiben in ihrem aktuellen Ordner.",
+  "6837963e9a802a65": "Aktueller Ordner",
   "d78f456d2f703d4b": ["Wird am ", ["date"], " fortgesetzt."],
   "d9bd02973d2041d5": ["Wurde am ", ["date"], " zurückgesetzt."],
   "08dda9f2f412fd4b": ["Wird am ", ["date"], " zurückgesetzt."],
@@ -11918,7 +11935,7 @@
   ],
   "1f8486f9b5a75976": "Nutzungszugriff konnte nicht gespeichert werden",
   "411d9136c9e0dae3": "Agenten-Nutzung anzeigen?",
-  "b8621dc367f22530": "T3 Code liest das systemweit von jedem Agenten. Wähle, welche Agenten du erlaubst.",
+  "fed480a4681dbc01": "Marcode liest das systemweit von jedem Agenten. Wähle, welche Agenten du erlaubst.",
   "16d1331d666983ae": "Du kannst das für jeden Agenten in den Web- oder Desktop-Einstellungen unter Anbieter ändern.",
   "20b2af0ee024aed5": [["environment"], " · ", ["detail"]],
   "a4620bf76d66be52": "Erlauben",
@@ -12193,7 +12210,7 @@
   "3c3a60f7ed588826": "Diese Aufnahme konnte nicht gelesen werden. Versuch erneut aufzunehmen.",
   "136e886dfbe5951a": "Die Sprachaufnahme ist nicht bereit. Versuch es erneut.",
   "a10ccb794f8ad2a5": "Installiere in Einstellungen → Spracheingabe ein Transkriptionsmodell für diese Umgebung und versuch es dann erneut.",
-  "8aa3e3ac3bbc5255": "Aktualisiere T3 Code, um in einer Umgebung zu transkribieren.",
+  "c6801f3a5a6afe26": "Aktualisiere Marcode, um in einer Umgebung zu transkribieren.",
   "392ddd7038b5cc2b": "Wird vorbereitet",
   "357e12a1c75e47a0": ["Aufnahme ", ["time"]],
   "ab3942bf93ba68fc": "Wird transkribiert",
@@ -12843,21 +12860,5 @@
   "729aee320c60dae6": "Alle ausblenden",
   "85e05be6a9ae3c23": "Zen",
   "9ef3a733ac26bb62": "Tool-Aufrufe im Chat",
-  "8d545d54c0a9e950": "Die Befehle, Bearbeitungen und Suchen ausblenden, die Agenten ausführen. „Erfolgreiche ausblenden“ behält Fehler. „Zen“ zeigt nur endgültige Antworten. Genehmigungen, Fragen und Fehler werden immer angezeigt.",
-  "37217296b2d03faf": "In ein Projekt verschieben…",
-  "3b89afbe41e33667": "Ordnerpfad",
-  "a2b6a9bf7a33afb7": "Projektordner ändern",
-  "e7bd97e7e42f893c": "Arbeitsordner auswählen",
-  "39db243430e8a76e": "Ordner verwenden",
-  "4cf9f622f256004d": "Arbeitsordner fehlt",
-  "16b4c53c12aac779": "Ordner auswählen",
-  "73ec94623d406aa9": "Ohne Projekt fortfahren",
-  "82bae19370780d87": "Erneut prüfen",
-  "498701a5b08b60f0": "Thread in ein Projekt verschieben",
-  "fcd156036dc2d6e9": "Der Arbeitsordner konnte nicht geändert werden.",
-  "6984eaf8ef935d1e": "Thread verschieben",
-  "0ee67c40e79362f8": "Arbeitsordner fehlt",
-  "2df76011417604dd": "Dieser Thread wird in einem leeren Ordner fortgesetzt. Der Gesprächsverlauf bleibt erhalten.",
-  "9ed416604a3e6a5f": "Der Gesprächsverlauf bleibt im Thread. Die Dateien bleiben in ihrem aktuellen Ordner.",
-  "6837963e9a802a65": "Aktueller Ordner"
+  "8d545d54c0a9e950": "Die Befehle, Bearbeitungen und Suchen ausblenden, die Agenten ausführen. „Erfolgreiche ausblenden“ behält Fehler. „Zen“ zeigt nur endgültige Antworten. Genehmigungen, Fragen und Fehler werden immer angezeigt."
 }
