@@ -67,10 +67,11 @@ import { useOpenInPreferredEditor } from "../editorPreferences";
 import {
   collectWrappedTerminalLinkLine,
   extractTerminalLinks,
+  resolveWrappedTerminalLinkRange,
+  wrappedTerminalLinkRangeIntersectsBufferLine,
   resolveTerminalLinkTarget,
   isTerminalLinkActivation,
   isTerminalUrl,
-  type WrappedTerminalLinkLine,
 } from "../terminal-links";
 import {
   isDiffToggleShortcut,
@@ -124,18 +125,6 @@ import {
 // per font weight/style variant while measuring cell width, and this rule is
 // the only thing that keeps that scratchpad hidden.
 import "@xterm/xterm/css/xterm.css";
-
-// xterm uses buffer coordinates; upstream's extractor returns string offsets.
-function resolveWrappedTerminalLinkRange(line: WrappedTerminalLinkLine, match: { start: number; end: number }) {
-  const position = (index: number) => {
-    const segment = line.segments.find((item) => index < item.endIndex) ?? line.segments.at(-1);
-    return { x: segment ? Math.max(1, index - segment.startIndex + 1) : 1, y: segment?.bufferLineNumber ?? 1 };
-  };
-  return { start: position(match.start), end: position(match.end - 1) };
-}
-function wrappedTerminalLinkRangeIntersectsBufferLine(range: { start: { y: number }; end: { y: number } }, line: number) {
-  return range.start.y <= line && line <= range.end.y;
-}
 
 const isTerminalProcessChanged = Schema.is(TerminalProcessChangedError);
 
@@ -468,6 +457,34 @@ export function shouldHandleTerminalSelectionMouseUp(
   return selectionGestureActive && button === 0;
 }
 
+export function terminalSelectionLineRange(
+  startY: number,
+  rows: ReadonlyArray<string>,
+): { lineStart: number; lineEnd: number } | null {
+  const first = rows.findIndex((row) => row.length > 0);
+  const last = rows.findLastIndex((row) => row.length > 0);
+  return first < 0 ? null : { lineStart: startY + first + 1, lineEnd: startY + last + 1 };
+}
+
+export function terminalSessionOutputChanged(
+  current: { buffer: string; generation: number; resetVersion: number },
+  previous: { buffer: string; generation: number; resetVersion: number },
+): boolean {
+  return (
+    current.generation !== previous.generation ||
+    current.resetVersion !== previous.resetVersion ||
+    current.buffer !== previous.buffer
+  );
+}
+
+export function terminalPromptNavigationData(
+  bufferType: "normal" | "alternate",
+  event: KeyboardEvent,
+  platform = typeof navigator === "undefined" ? "" : navigator.platform,
+): string | null {
+  return bufferType === "alternate" ? null : terminalNavigationShortcutData(event, platform);
+}
+
 interface TerminalViewportProps {
   advancedTypography: boolean;
   threadRef: ScopedThreadRef;
@@ -769,11 +786,15 @@ export function TerminalViewport({
       if (!selectionPosition || normalizedText.length === 0) {
         return null;
       }
-      const rows = selectionText.replace(/\r\n/g, "\n").split("\n");
-      const first = rows.findIndex((row) => row.length > 0);
-      const last = rows.findLastIndex((row) => row.length > 0);
-      const lineStart = selectionPosition.start.y + 1 + Math.max(0, first);
-      const lineEnd = selectionPosition.start.y + 1 + Math.max(0, last);
+      const rows = Array.from(
+        { length: selectionPosition.end.y - selectionPosition.start.y + 1 },
+        (_, index) =>
+          activeTerminal.buffer.active
+            .getLine(selectionPosition.start.y + index)
+            ?.translateToString(true) ?? "",
+      );
+      const lineRange = terminalSelectionLineRange(selectionPosition.start.y, rows);
+      if (!lineRange) return null;
       const bounds = mountElement.getBoundingClientRect();
       const selectionRect = getTerminalSelectionRect(mountElement);
       const position = resolveTerminalSelectionActionPosition({
@@ -790,11 +811,54 @@ export function TerminalViewport({
         selection: {
           terminalId,
           terminalLabel: readTerminalLabel(),
-          lineStart,
-          lineEnd,
+          ...lineRange,
           text: normalizedText,
         },
       };
+    };
+
+    const showSelectionAction = async () => {
+      if (!localApi || selectionActionMenuOpenRef.current) return;
+      const selected = readSelectionAction();
+      if (!selected) {
+        clearSelectionAction();
+        return;
+      }
+      const requestId = ++selectionActionRequestIdRef.current;
+      selectionActionMenuOpenRef.current = true;
+      try {
+        const clicked = await localApi.contextMenu.show(
+          [
+            { id: "add-to-chat", label: m(msg("Add to chat")) },
+            { id: "copy", label: m(msg("Copy")) },
+          ],
+          selected.position,
+        );
+        if (requestId !== selectionActionRequestIdRef.current || clicked === null) return;
+        if (clicked === "add-to-chat") {
+          const current = readSelectionAction();
+          if (current?.clipboardText === selected.clipboardText) {
+            handleAddTerminalContext(current.selection);
+            terminalRef.current?.clearSelection();
+          }
+        } else if (clicked === "copy") {
+          await writeTextToClipboard(selected.clipboardText, {
+            target: "terminal selection",
+            unavailableMessage: msg("Clipboard API is unavailable while copying terminal selection."),
+            failureMessage: msg("Failed to copy terminal selection to the clipboard."),
+          });
+        }
+        if (requestId === selectionActionRequestIdRef.current) terminalRef.current?.focus();
+      } catch (error) {
+        if (requestId === selectionActionRequestIdRef.current && terminalRef.current) {
+          writeSystemMessage(
+            terminalRef.current,
+            thrownErrorMessage(error, m) ?? m(msg("Unable to open the terminal context menu")),
+          );
+        }
+      } finally {
+        selectionActionMenuOpenRef.current = false;
+      }
     };
 
     const showTerminalContextMenu = async (event: MouseEvent) => {
@@ -982,9 +1046,7 @@ export function TerminalViewport({
         return false;
       }
 
-      const navigationData = terminal.buffer.active.type === "alternate"
-        ? null
-        : terminalNavigationShortcutData(event);
+      const navigationData = terminalPromptNavigationData(terminal.buffer.active.type, event);
       if (navigationData !== null) {
         event.preventDefault();
         event.stopPropagation();
@@ -1020,6 +1082,7 @@ export function TerminalViewport({
               writeSystemMessage(terminal, thrownErrorMessage(error, m) ?? m(msg("Unable to open link")));
           });
         };
+        // oxlint-disable-next-line react/exhaustive-effect-dependencies -- the xterm link handler is rebuilt with terminal identity.
         void openTerminalLinkInPreview({ url: text, threadRef, openPreview, fallbackToBrowser, forceBrowser: event.metaKey || event.ctrlKey });
         return;
       }
@@ -1075,6 +1138,20 @@ export function TerminalViewport({
     });
 
     const handleContextMenu = (event: MouseEvent) => { void showTerminalContextMenu(event); };
+    const handleMouseDown = (event: MouseEvent) => {
+      selectionGestureActiveRef.current = event.button === 0 && mount.contains(event.target as Node);
+    };
+    const handleMouseUp = (event: MouseEvent) => {
+      if (!shouldHandleTerminalSelectionMouseUp(selectionGestureActiveRef.current, event.button)) return;
+      selectionGestureActiveRef.current = false;
+      if (!mount.contains(event.target as Node)) return;
+      selectionPointerRef.current = { x: event.clientX, y: event.clientY };
+      clearSelectionAction();
+      selectionActionTimerRef.current = window.setTimeout(() => {
+        selectionActionTimerRef.current = null;
+        void showSelectionAction();
+      }, terminalSelectionActionDelayForClickCount(event.detail));
+    };
     const handleContextKey = (event: KeyboardEvent) => {
       if (event.key === "ContextMenu" || (event.shiftKey && event.key === "F10")) {
         event.stopPropagation();
@@ -1082,6 +1159,8 @@ export function TerminalViewport({
       }
     };
     mount.addEventListener("contextmenu", handleContextMenu);
+    mount.addEventListener("mousedown", handleMouseDown);
+    window.addEventListener("mouseup", handleMouseUp);
     mount.addEventListener("keydown", handleContextKey, true);
 
     const themeObserver = new MutationObserver(() => {
@@ -1120,6 +1199,8 @@ export function TerminalViewport({
         window.clearTimeout(selectionActionTimerRef.current);
       }
       mount.removeEventListener("contextmenu", handleContextMenu);
+      mount.removeEventListener("mousedown", handleMouseDown);
+      window.removeEventListener("mouseup", handleMouseUp);
       mount.removeEventListener("keydown", handleContextKey, true);
       themeObserver.disconnect();
       // Sessions persist across mounts, so an addon left loaded per mount is a
@@ -1157,16 +1238,17 @@ export function TerminalViewport({
       return;
     }
 
-    if (
+    const outputChanged = terminalSessionOutputChanged(current, previous);
+    if (outputChanged &&
       current.generation === previous.generation && current.resetVersion === previous.resetVersion &&
       current.buffer.length >= previous.buffer.length &&
       current.buffer.startsWith(previous.buffer)
     ) {
       terminal.write(current.buffer.slice(previous.buffer.length));
-    } else {
+    } else if (outputChanged) {
       writeTerminalBuffer(terminal, current.buffer);
     }
-    terminal.clearSelection();
+    if (outputChanged) terminal.clearSelection();
 
     if (current.error !== null && (current.error !== previous.error || current.generation !== previous.generation || current.resetVersion !== previous.resetVersion || !current.buffer.startsWith(previous.buffer))) {
       writeSystemMessage(terminal, current.error);
@@ -2417,7 +2499,7 @@ export default function ThreadTerminalDrawer({
                               // Rounded-full, like everything else in this chrome.
                               // A 4px-radius chip next to round pills was the
                               // last square corner in the surface.
-                              className={`group flex h-6 items-center gap-1 rounded-full pl-1.5 pr-0.5 text-[11px] ${
+                              className={`group flex h-6 cursor-pointer items-center gap-1 rounded-full pl-1.5 pr-0.5 text-[11px] ${
                                 isActive
                                   ? "bg-accent text-foreground"
                                   : "text-muted-foreground hover:bg-accent/50 hover:text-foreground"
