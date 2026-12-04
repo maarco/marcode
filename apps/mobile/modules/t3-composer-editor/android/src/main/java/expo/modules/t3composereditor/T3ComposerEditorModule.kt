@@ -87,7 +87,7 @@ internal object T3ComposerClipboard {
     copiedContext = text to serialized
     clipboard.setPrimaryClip(
       ClipData.newHtmlText(
-        "T3 Code",
+        "Marcode",
         text,
         htmlWithFragment(null, text, encoded)
       )
@@ -105,7 +105,7 @@ internal object T3ComposerClipboard {
     copiedContext = text to serialized
     clipboard.setPrimaryClip(
       ClipData.newHtmlText(
-        "T3 Code",
+        "Marcode",
         text,
         htmlWithFragment(item.htmlText, text, encoded)
       )

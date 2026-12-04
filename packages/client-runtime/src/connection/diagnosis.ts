@@ -176,8 +176,8 @@ function steps(
       return [resolve(msg("Connect this device to the internet. Marcode reconnects on its own."))];
     case "session_pending":
       return [
-        resolve(msg("Wait a moment. T3 Code retries on its own.")),
-        resolve(msg("If it keeps waiting, reload or restart T3 Code on this device.")),
+        resolve(msg("Wait a moment. Marcode retries on its own.")),
+        resolve(msg("If it keeps waiting, reload or restart Marcode on this device.")),
       ];
     case "approval_pending": {
       const code =
