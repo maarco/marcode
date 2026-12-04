@@ -45,6 +45,14 @@ describe("extractPairingUrlFromQrPayload", () => {
       ),
     ).toBe("https://remote.example.com/pair#token=pairing-token");
   });
+
+  it("unwraps the t3code://pair links that older servers print", () => {
+    expect(
+      extractPairingUrlFromQrPayload(
+        "t3code://pair?pairingUrl=https%3A%2F%2Fremote.example.com%2Fpair%23token%3Dpairing-token",
+      ),
+    ).toBe("https://remote.example.com/pair#token=pairing-token");
+  });
 });
 
 describe("parsePairingUrl", () => {
