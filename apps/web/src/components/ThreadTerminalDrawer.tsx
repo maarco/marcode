@@ -674,6 +674,28 @@ export function TerminalViewport({
   const terminalError = terminalSession.error;
   const terminalStatus = terminalSession.status;
   const terminalVersion = terminalSession.version;
+  // ── Marcode fork seam ── xterm has no grid callback on attach, so replay its grid per writable session.
+  // oxlint-disable-next-line marcode/no-unreasoned-state-sync -- subscribes to the session atom to send xterm's grid to each new writable session
+  useEffect(() => {
+    let previousGeneration = writableSessionGeneration(
+      appAtomRegistry.get(terminalSessionAtom),
+      readEnvironmentScope(environmentId, AuthTerminalOperateScope),
+    );
+    return appAtomRegistry.subscribe(terminalSessionAtom, (session) => {
+      const generation = writableSessionGeneration(
+        session,
+        readEnvironmentScope(environmentId, AuthTerminalOperateScope),
+      );
+      if (generation === previousGeneration) return;
+      previousGeneration = generation;
+      if (generation === null) return;
+      const terminal = terminalRef.current;
+      const fitAddon = fitAddonRef.current;
+      if (!terminal || !fitAddon) return;
+      fitTerminalSafely(fitAddon);
+      void resizeTerminal(terminal.cols, terminal.rows);
+    });
+  }, [environmentId, terminalSessionAtom]);
   const previousSessionRef = useRef({
     buffer: terminalBuffer,
     error: terminalError,
@@ -1210,7 +1232,24 @@ export function TerminalViewport({
             callback(undefined);
             return;
           }
-          callback(links.filter((link) => link !== null));
+          const resolvedLinks = links.filter((link) => link !== null);
+          callback(
+            resolvedLinks.filter(
+              (link) =>
+                !resolvedLinks.some((candidate) => {
+                  if (candidate.text.length <= link.text.length) return false;
+                  const startsBefore =
+                    candidate.range.start.y < link.range.start.y ||
+                    (candidate.range.start.y === link.range.start.y &&
+                      candidate.range.start.x <= link.range.start.x);
+                  const endsAfter =
+                    candidate.range.end.y > link.range.end.y ||
+                    (candidate.range.end.y === link.range.end.y &&
+                      candidate.range.end.x >= link.range.end.x);
+                  return startsBefore && endsAfter;
+                }),
+            ),
+          );
         })().catch(() => callback(undefined));
       },
     });

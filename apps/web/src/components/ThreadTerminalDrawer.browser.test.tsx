@@ -14,7 +14,6 @@ import {
 import { Cause } from "effect";
 import { compileResolvedKeybindingsConfig, DEFAULT_KEYBINDINGS } from "@t3tools/shared/keybindings";
 import { Atom, AsyncResult } from "effect/reactivity";
-import type { GhosttyTerminalSurfaceOptions } from "~/terminal/ghostty/surface";
 import { AppAtomRegistryProvider, appAtomRegistry } from "../rpc/atomRegistry";
 import { useRightPanelStore } from "../rightPanelStore";
 import { useTerminalUiStateStore } from "../terminalUiStateStore";
@@ -27,7 +26,22 @@ import ThreadTerminalDrawer from "./ThreadTerminalDrawer";
 const fixture = vi.hoisted(() => ({
   statusByThreadId: new Map<string, "starting" | "running" | "exited">(),
   supportsConditionalWrites: true,
-  pendingSurfaces: [] as Array<() => void>,
+  terminals: [] as Array<{
+    dataHandler: ((data: string) => void) | null;
+    keyHandler: ((event: KeyboardEvent) => boolean) | null;
+    linkProvider: {
+      provideLinks: (line: number, callback: (links: unknown[] | undefined) => void) => void;
+    } | null;
+    cols: number;
+    rows: number;
+    disposed: boolean;
+    mount: HTMLElement | null;
+  }>,
+  activeTerminalIndex: -1,
+  linkText: "",
+  openedPaths: [] as string[],
+  focusCalls: [] as number[],
+  resizeCalls: [] as Array<{ cols: number; rows: number }>,
   typeIntoSurface: null as ((data: string) => void) | null,
   pressKey: null as ((event: KeyboardEvent) => boolean) | null,
   writes: [] as Array<{ threadId: string; data: string; expectedPid?: number }>,
@@ -49,8 +63,6 @@ const fixture = vi.hoisted(() => ({
     _type: "snapshot" | "restarted" | "closed",
     _pid = 123,
   ) => {},
-  surfaceOptions: [] as GhosttyTerminalSurfaceOptions[],
-  surfaceMounts: [] as HTMLElement[],
   reportedSize: null as { cols: number; rows: number } | null,
   resizeCommand: {},
   runWrite: (): Promise<{ _tag: "Success" } | AsyncResult.Failure<void, unknown>> =>
@@ -63,34 +75,132 @@ const fixture = vi.hoisted(() => ({
   >(),
 }));
 
-// Every other surface method is a no-op; `then` stays undefined so awaiting the surface resolves to it.
-const fakeSurface: object = new Proxy(
-  {
-    input: document.createElement("textarea"),
-    write: (data: string) => fixture.messages.push(data),
-    // The real surface re-reports its measured grid.
-    resendSize: () => {
+vi.mock("@xterm/xterm", () => ({
+  Terminal: class {
+    cols = 80;
+    rows = 24;
+    readonly options = {};
+    readonly buffer = {
+      active: {
+        type: "normal",
+        viewportY: 0,
+        baseY: 0,
+        getLine: (index: number) =>
+          index === 0 && fixture.linkText
+            ? { isWrapped: false, translateToString: () => fixture.linkText }
+            : null,
+      },
+    };
+    private readonly terminalFixture = {
+      dataHandler: null as ((data: string) => void) | null,
+      keyHandler: null as ((event: KeyboardEvent) => boolean) | null,
+      linkProvider: null as {
+        provideLinks: (line: number, callback: (links: unknown[] | undefined) => void) => void;
+      } | null,
+      cols: 80,
+      rows: 24,
+      disposed: false,
+      mount: null as HTMLElement | null,
+    };
+    constructor() {
+      fixture.terminals.push(this.terminalFixture);
+    }
+    loadAddon(addon: {
+      activate?: (terminal: {
+        cols: number;
+        rows: number;
+        resize: (cols: number, rows: number) => void;
+      }) => void;
+    }) {
+      addon.activate?.(this);
+    }
+    open(mount: HTMLElement) {
+      this.terminalFixture.mount = mount;
+      fixture.activeTerminalIndex = fixture.terminals.indexOf(this.terminalFixture);
+    }
+    resize(cols: number, rows: number) {
+      this.cols = cols;
+      this.rows = rows;
+      fixture.resizeCalls.push({ cols, rows });
+    }
+    write(data: string) {
+      fixture.messages.push(data);
+    }
+    clearSelection() {}
+    attachCustomKeyEventHandler(handler: (event: KeyboardEvent) => boolean) {
+      this.terminalFixture.keyHandler = handler;
+      fixture.pressKey = (event) =>
+        fixture.terminals[fixture.activeTerminalIndex]?.keyHandler?.(event) ?? false;
+    }
+    onData(handler: (data: string) => void) {
+      this.terminalFixture.dataHandler = handler;
+      fixture.typeIntoSurface = (data) =>
+        fixture.terminals[fixture.activeTerminalIndex]?.dataHandler?.(data);
+      return { dispose() {} };
+    }
+    onBinary() {
+      return { dispose() {} };
+    }
+    onSelectionChange() {
+      return { dispose() {} };
+    }
+    registerLinkProvider(provider: typeof this.terminalFixture.linkProvider & {}) {
+      this.terminalFixture.linkProvider = provider;
+      return { dispose() {} };
+    }
+    hasSelection() {
+      return false;
+    }
+    scrollToBottom() {}
+    focus() {
+      fixture.focusCalls.push(fixture.terminals.indexOf(this.terminalFixture));
+    }
+    refresh() {}
+    dispose() {
+      this.terminalFixture.disposed = true;
+      if (fixture.activeTerminalIndex !== fixture.terminals.indexOf(this.terminalFixture)) return;
+      fixture.activeTerminalIndex = fixture.terminals.findLastIndex(
+        (terminal) => !terminal.disposed,
+      );
+    }
+  },
+}));
+vi.mock("@xterm/addon-fit", () => ({
+  FitAddon: class {
+    private terminal: {
+      cols: number;
+      rows: number;
+      resize: (cols: number, rows: number) => void;
+    } | null = null;
+    activate(terminal: {
+      cols: number;
+      rows: number;
+      resize: (cols: number, rows: number) => void;
+    }) {
+      this.terminal = terminal;
+    }
+    fit() {
       const size = fixture.reportedSize;
-      if (size) fixture.surfaceOptions.at(-1)!.onResize(size.cols, size.rows);
-    },
+      if (size && this.terminal) {
+        this.terminal.resize(size.cols, size.rows);
+      }
+    }
+    dispose() {}
   },
-  {
-    get: (target, key) =>
-      key === "then" ? undefined : key in target ? Reflect.get(target, key) : () => undefined,
-  },
-);
-vi.mock("~/terminal/ghostty/surface", () => ({
-  GhosttyTerminalSurface: {
-    create: (mount: HTMLElement, options: GhosttyTerminalSurfaceOptions) =>
-      new Promise((resolve) => {
-        fixture.surfaceOptions.push(options);
-        fixture.surfaceMounts.push(mount);
-        fixture.pendingSurfaces.push(() => {
-          fixture.typeIntoSurface = options.onData;
-          fixture.pressKey = options.beforeKey ?? null;
-          resolve(fakeSurface);
-        });
-      }),
+}));
+vi.mock("@xterm/addon-search", () => ({
+  SearchAddon: class {
+    onDidChangeResults() {
+      return { dispose() {} };
+    }
+    findNext() {
+      return false;
+    }
+    findPrevious() {
+      return false;
+    }
+    clearDecorations() {}
+    dispose() {}
   },
 }));
 vi.mock("../state/terminalSessions", async () => {
@@ -252,7 +362,12 @@ vi.mock("../state/projects", async () => {
     },
   };
 });
-vi.mock("../editorPreferences", () => ({ useOpenInPreferredEditor: () => () => {} }));
+vi.mock("../editorPreferences", () => ({
+  useOpenInPreferredEditor: () => (path: string) => {
+    fixture.openedPaths.push(path);
+    return Promise.resolve({ _tag: "Success" });
+  },
+}));
 vi.mock("./preview/openTerminalLinkInPreview", () => ({ openTerminalLinkInPreview: () => {} }));
 vi.mock("~/localApi", () => ({ readLocalApi: () => null }));
 vi.mock("../hooks/useSettings", async () => {
@@ -268,6 +383,7 @@ vi.mock("../hooks/useSettings", async () => {
 function Drawer(props: {
   threadRef: ScopedThreadRef;
   cwd?: string;
+  height?: number;
   onCloseTerminal: (terminalId: string, threadRef?: ScopedThreadRef) => void;
   keybindings?: ResolvedKeybindingsConfig;
   terminalIds?: string[];
@@ -282,7 +398,7 @@ function Drawer(props: {
       threadId={props.threadRef.threadId}
       cwd={props.cwd ?? "/repo"}
       focusRequestId={0}
-      height={240}
+      height={props.height ?? 240}
       terminalIds={terminalIds}
       activeTerminalId={activeTerminalId}
       terminalGroups={[{ id: "group-1", terminalIds }]}
@@ -313,13 +429,16 @@ function setup(originalStatus: "starting" | "exited" = "exited") {
     [original.threadId, originalStatus],
     [other.threadId, "running"],
   ]);
-  fixture.pendingSurfaces = [];
+  fixture.terminals = [];
+  fixture.activeTerminalIndex = -1;
   fixture.typeIntoSurface = null;
   fixture.pressKey = null;
   fixture.writes = [];
   fixture.messages = [];
-  fixture.surfaceOptions = [];
-  fixture.surfaceMounts = [];
+  fixture.linkText = "";
+  fixture.openedPaths = [];
+  fixture.focusCalls = [];
+  fixture.resizeCalls = [];
   fixture.reportedSize = null;
   fixture.runResize = () => Promise.resolve(AsyncResult.success(undefined));
   fixture.runWrite = () => Promise.resolve({ _tag: "Success" });
@@ -334,9 +453,6 @@ it("drops input until the shell runs instead of failing a write for every key", 
   const { original } = setup("starting");
   fixture.setSession(original, "closed", 0);
   await using _screen = await render(<Drawer threadRef={original} onCloseTerminal={() => {}} />);
-  await act(async () => {
-    fixture.pendingSurfaces.shift()?.();
-  });
   const clearShortcut = () => new KeyboardEvent("keydown", { key: "l", ctrlKey: true });
   fixture.typeIntoSurface?.("before attach");
   fixture.pressKey?.(clearShortcut());
@@ -347,7 +463,7 @@ it("drops input until the shell runs instead of failing a write for every key", 
   fixture.typeIntoSurface?.("early");
   fixture.pressKey?.(clearShortcut());
   expect(fixture.writes).toEqual([]);
-  await act(() => fixture.setSession(original, "running", 1));
+  await act(() => fixture.sessionEvent(original, "snapshot"));
   fixture.typeIntoSurface?.("ready");
   fixture.pressKey?.(clearShortcut());
   expect(fixture.writes).toEqual([
@@ -376,6 +492,10 @@ it("switches terminals from a click anywhere on an inactive terminal tab", async
   expect(onActiveTerminalChange.mock.calls).toEqual([["term-1"], ["term-1"]]);
 });
 
+// ── Marcode fork seam ──
+// Ghostty's mouse-reporting surface stops pointer events before split-pane activation.
+// Marcode uses xterm.js, which has no corresponding Ghostty pointer layer to exercise.
+
 it("activates a split pane whose running app stops pointer events for mouse reporting", async () => {
   const { original } = setup();
   const onActiveTerminalChange = vi.fn();
@@ -388,8 +508,10 @@ it("activates a split pane whose running app stops pointer events for mouse repo
       onActiveTerminalChange={onActiveTerminalChange}
     />,
   );
-  expect(fixture.surfaceMounts).toHaveLength(2);
-  for (const mount of fixture.surfaceMounts) {
+  const mounts = fixture.terminals.map((terminal) => terminal.mount);
+  expect(mounts).toHaveLength(2);
+  for (const mount of mounts) {
+    if (!mount) throw new Error("A split pane terminal did not mount.");
     mount.addEventListener("pointerdown", (event) => event.stopPropagation());
     mount.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, button: 0 }));
   }
@@ -404,9 +526,6 @@ it("closes an exited terminal on its own thread after navigating to one reusing 
   );
   using _timers = fakeTimers();
   // The exit is seen once the surface loads, and its close waits for the next task.
-  await act(async () => {
-    fixture.pendingSurfaces.shift()?.();
-  });
   await screen.rerender(<Drawer threadRef={other} onCloseTerminal={onCloseTerminal} />);
   await act(async () => {
     vi.runOnlyPendingTimers();
@@ -430,13 +549,10 @@ it("hands thread navigation shortcuts from a focused terminal back to the app", 
       ])}
     />,
   );
-  await act(async () => {
-    fixture.pendingSurfaces.shift()?.();
-  });
   const terminalHandles = (key: string, code: string, shiftKey = true) =>
-    fixture.surfaceOptions
-      .at(-1)!
-      .beforeKey(new KeyboardEvent("keydown", { key, code, ctrlKey: true, shiftKey }));
+    fixture.terminals.at(-1)!.keyHandler!(
+      new KeyboardEvent("keydown", { key, code, ctrlKey: true, shiftKey }),
+    );
 
   expect([terminalHandles("{", "BracketLeft"), terminalHandles("}", "BracketRight")]).toEqual([
     false,
@@ -474,40 +590,49 @@ it("only activates terminal paths confirmed to exist on their environment", asyn
       <Drawer threadRef={threadRef} onCloseTerminal={() => {}} />
     </AppAtomRegistryProvider>,
   );
-  await act(async () => {
-    fixture.pendingSurfaces.shift()?.();
-  });
-  const canActivate = (text: string) => fixture.surfaceOptions.at(-1)!.canActivateLink!(text);
-  const validate = (text: string) => fixture.surfaceOptions.at(-1)!.validateLink!(text);
-  const hover = (text: string | null, fallback?: string) =>
-    act(() => fixture.surfaceOptions.at(-1)!.onLinkHover!(text, fallback));
+  const linksFor = async (text: string) => {
+    fixture.linkText = text;
+    const provider = fixture.terminals[fixture.activeTerminalIndex]!.linkProvider!;
+    let links: unknown[] | undefined;
+    await act(async () => {
+      provider.provideLinks(1, (value) => {
+        links = value;
+      });
+    });
+    await vi.waitFor(() => expect(links, `xterm did not resolve links for ${text}`).toBeDefined());
+    return links as Array<{ text: string; activate: (event: MouseEvent) => void }> | undefined;
+  };
 
-  expect(canActivate("https://example.com")).toBe(true);
+  expect((await linksFor("https://example.com"))?.map(({ text }) => text)).toEqual([
+    "https://example.com",
+  ]);
   for (const branch of ["t3/fix-html-image-details", "t3/fix-html-…mage-details"]) {
     const candidates = extractTerminalLinks(branch);
     expect(candidates.length).toBeGreaterThan(0);
     for (const candidate of candidates) {
-      expect(canActivate(candidate.text)).toBe(false);
-      await hover(candidate.text);
-      expect(canActivate(candidate.text)).toBe(false);
-      expect(await validate(candidate.text)).toBe(false);
+      expect(await linksFor(candidate.text)).toEqual([]);
     }
   }
-  const pressedValidation = validate("src/main.ts:12:7");
-  await hover("src/main.ts:12:7");
-  expect(canActivate("src/main.ts:12:7")).toBe(false);
+  fixture.linkText = "src/main.ts:12:7";
+  const pressedLinks = new Promise<unknown[] | undefined>((resolve) => {
+    fixture.terminals[fixture.activeTerminalIndex]!.linkProvider!.provideLinks(1, resolve);
+  });
   await act(async () => {
     appAtomRegistry.set(pending, AsyncResult.success({ kind: "file" }));
   });
-  expect(canActivate("src/main.ts:12:7")).toBe(true);
-  expect(await pressedValidation).toBe(true);
-  expect(canActivate("missing/file.ts")).toBe(false);
-  await hover("missing/file.ts");
-  expect(canActivate("missing/file.ts")).toBe(false);
+  expect(
+    ((await pressedLinks) as Array<{ text: string }> | undefined)?.map(({ text }) => text),
+  ).toEqual(["src/main.ts:12:7"]);
+  expect(await linksFor("missing/file.ts")).toEqual([]);
   for (const path of ["/repo/src/…notes.ts", "/repo/src"]) {
-    await hover(path);
-    expect(canActivate(path)).toBe(true);
+    expect((await linksFor(path))?.map(({ text }) => text)).toEqual([path]);
   }
+  const directoryLink = (await linksFor("/repo/src"))?.[0];
+  await act(async () => {
+    directoryLink?.activate(new MouseEvent("click", { ctrlKey: true }));
+    await Promise.resolve();
+  });
+  expect(fixture.openedPaths).toEqual(["/repo/src"]);
   const grepHit = Atom.make<AsyncResult.AsyncResult<FilesystemEntryMetadata | null>>(
     AsyncResult.initial(),
   );
@@ -518,24 +643,29 @@ it("only activates terminal paths confirmed to exist on their environment", asyn
       AsyncResult.success<FilesystemEntryMetadata | null>({ kind: "file" }),
     ),
   );
-  await hover("./src/a.js:1:function", "./src/a.js:1");
-  expect(canActivate("./src/a.js:1")).toBe(false);
+  fixture.linkText = "./src/a.js:1:function";
+  let pendingPathResolved = false;
+  const pendingPathLinks = new Promise<unknown[] | undefined>((resolve) => {
+    fixture.terminals[fixture.activeTerminalIndex]!.linkProvider!.provideLinks(1, (links) => {
+      pendingPathResolved = true;
+      resolve(links);
+    });
+  });
+  expect(pendingPathResolved).toBe(false);
   await act(async () => {
     appAtomRegistry.set(grepHit, AsyncResult.success(null));
   });
-  expect(canActivate("./src/a.js:1:function")).toBe(false);
-  expect(canActivate("./src/a.js:1")).toBe(true);
+  expect((await pendingPathLinks)?.map(({ text }) => text)).toEqual(["./src/a.js:1"]);
+  expect((await linksFor("./src/a.js:1"))?.map(({ text }) => text)).toEqual(["./src/a.js:1"]);
   fixture.metadata.set(
     key("/repo/src:1:22:DD"),
     Atom.make<AsyncResult.AsyncResult<FilesystemEntryMetadata | null>>(
       AsyncResult.success<FilesystemEntryMetadata | null>({ kind: "directory" }),
     ),
   );
-  await hover("/repo/src:1:22:DD", "/repo/src:1:22");
-  expect(canActivate("/repo/src:1:22:DD")).toBe(true);
-  expect(canActivate("/repo/src:1:22")).toBe(false);
-  await hover(null);
-  expect(canActivate("/repo/src")).toBe(false);
+  expect((await linksFor("/repo/src:1:22:DD"))?.map(({ text }) => text)).toEqual([
+    "/repo/src:1:22:DD",
+  ]);
   fixture.metadata.set(
     key("/home/alice/notes.ts"),
     Atom.make<AsyncResult.AsyncResult<FilesystemEntryMetadata | null>>(
@@ -547,12 +677,7 @@ it("only activates terminal paths confirmed to exist on their environment", asyn
       <Drawer threadRef={threadRef} cwd="/home/alice/project" onCloseTerminal={() => {}} />
     </AppAtomRegistryProvider>,
   );
-  await act(async () => {
-    fixture.pendingSurfaces.shift()?.();
-  });
-  expect(await validate("~/notes.ts:5:2")).toBe(true);
-  await hover("~/notes.ts:5:2");
-  expect(canActivate("~/notes.ts:5:2")).toBe(true);
+  expect((await linksFor("~/notes.ts:5:2"))?.map(({ text }) => text)).toEqual(["~/notes.ts:5:2"]);
 });
 
 it("drops the rest of a split paste when the shell restarts mid-paste", async () => {
@@ -563,9 +688,6 @@ it("drops the rest of a split paste when the shell restarts mid-paste", async ()
       settleWrite = () => resolve({ _tag: "Success" });
     });
   await using _screen = await render(<Drawer threadRef={threadRef} onCloseTerminal={() => {}} />);
-  await act(async () => {
-    fixture.pendingSurfaces.shift()?.();
-  });
   fixture.typeIntoSurface?.("p".repeat(70_000));
   await act(async () => {
     fixture.sessionEvent(threadRef, "restarted");
@@ -595,9 +717,6 @@ it.each([
         };
       });
     await using _screen = await render(<Drawer threadRef={threadRef} onCloseTerminal={() => {}} />);
-    await act(async () => {
-      fixture.pendingSurfaces.shift()?.();
-    });
     const large = `\x1b[200~${"p".repeat(70_000)}\x1b[201~`;
     fixture.typeIntoSurface?.(large);
     await act(async () => {
@@ -634,9 +753,6 @@ it.each(["metadata first", "closed"] as const)(
         };
       });
     await using _screen = await render(<Drawer threadRef={threadRef} onCloseTerminal={() => {}} />);
-    await act(async () => {
-      fixture.pendingSurfaces.shift()?.();
-    });
     const paste = `\x1b[200~${"p".repeat(70_000)}\x1b[201~`;
     fixture.typeIntoSurface?.(paste);
     await act(async () => {
@@ -661,9 +777,6 @@ it("stops a split paste on its original process once that process is replaced", 
       ? AsyncResult.failure(Cause.fail(new TerminalProcessChangedError()))
       : { _tag: "Success" };
   await using _screen = await render(<Drawer threadRef={threadRef} onCloseTerminal={() => {}} />);
-  await act(async () => {
-    fixture.pendingSurfaces.shift()?.();
-  });
   const paste = `\x1b[200~${"p".repeat(140_000)}\x1b[201~`;
   await act(async () => {
     fixture.typeIntoSurface?.(paste);
@@ -688,9 +801,6 @@ it("closes an interrupted paste after disposal before input from a remounted vie
       };
     });
   await using screen = await render(<Drawer threadRef={threadRef} onCloseTerminal={() => {}} />);
-  await act(async () => {
-    fixture.pendingSurfaces.shift()?.();
-  });
   const large = `\x1b[200~${"p".repeat(70_000)}\x1b[201~`;
   fixture.typeIntoSurface?.(large);
   fixture.typeIntoSurface?.("stale");
@@ -700,15 +810,13 @@ it("closes an interrupted paste after disposal before input from a remounted vie
   });
   await screen.rerender(<Drawer threadRef={threadRef} onCloseTerminal={() => {}} />);
   await act(async () => {
-    fixture.pendingSurfaces.shift()?.();
-  });
-  await act(async () => {
     fixture.typeIntoSurface?.("after");
   });
   expect(fixture.writes.map(({ data }) => data.length)).toEqual([65_536, 6, 5]);
 });
 
 it("resends a failed resize once in each writable session", async () => {
+  using _timers = fakeTimers();
   const { other: threadRef } = setup();
   const resizes: unknown[] = [];
   const failure = AsyncResult.failure(Cause.die(new Error("resize rejected")));
@@ -721,13 +829,12 @@ it("resends a failed resize once in each writable session", async () => {
     });
   };
   await using _screen = await render(<Drawer threadRef={threadRef} onCloseTerminal={() => {}} />);
-  await act(async () => {
-    fixture.pendingSurfaces.shift()?.();
+  fixture.reportedSize = { cols: 57, rows: 41 };
+  await act(() => {
+    window.dispatchEvent(new Event("resize"));
   });
-  await act(async () => {
-    fixture.reportedSize = { cols: 57, rows: 41 };
-    fixture.surfaceOptions.at(-1)!.onResize(57, 41);
-  });
+  await act(() => vi.advanceTimersToNextFrame());
+  expect(fixture.resizeCalls).toContainEqual({ cols: 57, rows: 41 });
   // The first request fails while the attachment reconnects, so its retry is not sent.
   await act(async () => {
     fixture.setSession(threadRef, "running", 0, 1);
