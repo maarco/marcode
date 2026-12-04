@@ -2962,7 +2962,8 @@ export const createBuildConfig = Effect.fn("createBuildConfig")(function* (
       protocols: [
         {
           name: "Marcode",
-          schemes: ["t3code", "t3code-dev", "marcode", "marcode-dev"],
+          // -- Marcode fork seam -- not T3 Code's t3code://, so its links never open Marcode.
+          schemes: ["marcode", "marcode-dev"],
         },
         {
           name: "Web site URL",
@@ -3019,7 +3020,8 @@ export const createBuildConfig = Effect.fn("createBuildConfig")(function* (
       protocols: [
         {
           name: "Marcode",
-          schemes: ["t3code", "t3code-dev", "marcode", "marcode-dev"],
+          // -- Marcode fork seam -- not T3 Code's t3code://, so its links never open Marcode.
+          schemes: ["marcode", "marcode-dev"],
         },
       ],
       desktop: {
