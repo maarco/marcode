@@ -351,7 +351,7 @@ describe("buildProjectGroups", () => {
 
     const label = (projects: ReadonlyArray<EnvironmentProject>) =>
       buildProjectGroups({ projects, settings: settings("repository") })[0]?.label;
-    expect(label(folderTitles)).toBe("Marcode");
+    expect(label(folderTitles)).toBe("T3 Code");
     expect(label(renamed)).toBe("t3code");
   });
 
@@ -375,7 +375,7 @@ describe("buildProjectGroups", () => {
     const label = (projects: ReadonlyArray<EnvironmentProject>) =>
       buildProjectGroups({ projects, settings: settings("repository") })[0]?.label;
     expect(label([renamed, joined])).toBe("T3");
-    expect(label([joined, renamedSubfolder])).toBe("Marcode");
+    expect(label([joined, renamedSubfolder])).toBe("T3 Code");
     // An older server may not send the repository root; like grouping, read that as the root.
     expect(label([{ ...renamed, repositoryIdentity }, joined])).toBe("T3");
 
@@ -406,7 +406,7 @@ describe("buildProjectGroups", () => {
       preferredEnvironmentId: environmentId,
     });
     expect(groups).toHaveLength(1);
-    expect(groups[0]?.label).toBe("Marcode");
+    expect(groups[0]?.label).toBe("T3 Code");
 
     // A subfolder group in repository_path mode keeps its own title.
     const localIdentity = { ...repositoryIdentity, rootPath: "/work/t3code" };
