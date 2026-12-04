@@ -40,9 +40,12 @@ vi.mock(import("../../state/projects"), async (original) => {
     },
   };
 });
+vi.mock(import("~/editor/open-floating-file"), () => ({
+  openFileInFloatingEditor: vi.fn(),
+}));
 
 import { render } from "../../../test/render";
-import { useRightPanelStore } from "../../rightPanelStore";
+import { openFileInFloatingEditor } from "~/editor/open-floating-file";
 import { ProjectFaviconPickerDialog } from "../settings/ProjectFaviconPickerDialog";
 import { ProjectFilePicker } from "./ProjectFilePicker";
 import { useProjectFilePickerQuery } from "./projectFilesQueryState";
@@ -133,10 +136,6 @@ describe("useProjectFilePickerQuery", () => {
       </RegistryContext.Provider>,
       { router: false },
     );
-    using openFile = vi
-      .spyOn(useRightPanelStore.getState(), "openFile")
-      .mockImplementation(() => {});
-
     await vi.waitFor(() => expect(searches.requested).toContain(""));
     registry.set(initial, fileResults("src/alpha.ts", "src/beta.ts", "src/gamma.ts"));
     await expect.element(screen.getByRole("option", { name: /beta\.ts/ })).toBeVisible();
@@ -161,7 +160,12 @@ describe("useProjectFilePickerQuery", () => {
       .toHaveAttribute("data-active", "true");
 
     await userEvent.keyboard("{Enter}");
-    expect(openFile).toHaveBeenCalledWith(activeThreadRef, "src/delta.ts");
+    expect(openFileInFloatingEditor).toHaveBeenCalledExactlyOnceWith({
+      environmentId: primaryEnvironmentId,
+      workspacePath: "/repo",
+      relativePath: "src/delta.ts",
+      assetThreadId: activeThreadRef.threadId,
+    });
     expect(setOpen).toHaveBeenCalledWith(false);
   });
 
