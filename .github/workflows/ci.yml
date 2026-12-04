@@ -369,7 +369,24 @@ jobs:
             for package in $TEST_PACKAGES; do filters+=(--filter "$package"); done
           fi
           # The runner's trace writer can crash on surrogate pairs in test output.
-          vp run --parallel --concurrency-limit 4 "${filters[@]}" test 2>&1 | python3 -u -c '
+          # Marcode fork seam: @t3tools/scripts runs alone in the next step.
+          vp run --parallel --concurrency-limit 4 "${filters[@]}" --filter '!@t3tools/scripts' test 2>&1 | python3 -u -c '
+          import sys
+          for line in sys.stdin:
+              sys.stdout.write(line.encode("ascii", "backslashreplace").decode("ascii"))
+          '
+
+      # ── Marcode fork seam ── Upstream's knip-check test spawns Knip 7 times and passes its
+      # 60 s limit on these 4-vCPU runners only when no other package competes for the CPU, so
+      # @t3tools/scripts runs here alone. The compile cache lets its node launches reuse code.
+      - name: Test scripts
+        env:
+          TEST_PACKAGES: ${{ needs.changes.outputs.test_packages }}
+          NODE_COMPILE_CACHE: ${{ runner.temp }}/node-compile-cache
+        run: |
+          set -o pipefail
+          if [[ -n "$TEST_PACKAGES" && " $TEST_PACKAGES " != *" @t3tools/scripts "* ]]; then exit 0; fi
+          vp run --filter @t3tools/scripts test 2>&1 | python3 -u -c '
           import sys
           for line in sys.stdin:
               sys.stdout.write(line.encode("ascii", "backslashreplace").decode("ascii"))
