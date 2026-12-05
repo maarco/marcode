@@ -25,6 +25,7 @@ describe("Marcode shell", () => {
     expect(chatViewSource).not.toContain("<ThreadDetailsPanel");
     expect(chatViewSource).not.toContain("ThreadPanelHeaderControl");
     expect(chatViewSource).toContain("showThreadPanelControl={false}");
+    expect(chatViewSource).toContain('"threadPanel.toggle": () => false');
   });
 
   it("keeps back and forward clear of the macOS traffic lights", () => {

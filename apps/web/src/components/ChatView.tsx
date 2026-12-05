@@ -3097,6 +3097,8 @@ export default function ChatView(props: ChatViewProps) {
     commands: {
       ...terminalShortcuts,
       ...rightPanelShortcuts,
+      // Marcode fork seam: the thread details card is not mounted, so its shortcut is unbound.
+      "threadPanel.toggle": () => false,
       ...threadLifecycleShortcuts,
       "rightPanel.close": ({ event }) => {
         if (!activeRightPanelSurface) return false;
