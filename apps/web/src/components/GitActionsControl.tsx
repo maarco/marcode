@@ -53,7 +53,7 @@ import {
   RecordCircleFilled,
 } from "@aliimam/icons";
 import { PullRequestGlyph } from "~/components/pullRequest/pullRequestIcons";
-import { PillTooltip, pillIconButtonClass, pillMenuRowClass } from "~/components/FloatingPillNav";
+import { pillIconButtonClass, pillMenuRowClass } from "~/components/FloatingPillNav";
 import {
   PillNavHoverCard,
   WORKSPACE_COLOR,
@@ -1755,7 +1755,7 @@ function CheckoutGitActionsControl({
                 SourceControlIcon={SourceControlIcon}
               />
             </PopoverTrigger>
-            <PopoverPopup align="center" className="p-1" side="bottom">
+            <PopoverPopup align="center" className="p-1" padding="none" side="bottom">
               <div aria-label={gt`Git actions`} className="flex min-w-44 flex-col">
                 {gitActionProgress ? (
                   <GitActionProgressButtonContent
@@ -1765,21 +1765,23 @@ function CheckoutGitActionsControl({
                 ) : visibleInlineSuccess ? (
                   <GitActionSuccessButtonContent success={visibleInlineSuccess} />
                 ) : null}
-                <button
-                  type="button"
-                  disabled={!canWriteSourceControl || isGitActionRunning || quickAction.disabled}
-                  title={quickActionDisabledReason ?? quickAction.label}
-                  aria-label={quickAction.label}
-                  className={pillMenuRowClass()}
-                  onClick={runQuickAction}
-                >
-                  <PillGitQuickActionIcon
-                    quickAction={quickAction}
-                    SourceControlIcon={SourceControlIcon}
-                  />
-                  <span className="flex-1 truncate">{quickAction.label}</span>
-                </button>
+                {/* Marcode fork seam: rows with nothing to do are hidden, not greyed. */}
+                {!canWriteSourceControl || isGitActionRunning || quickAction.disabled ? null : (
+                  <button
+                    type="button"
+                    aria-label={quickAction.label}
+                    className={pillMenuRowClass()}
+                    onClick={runQuickAction}
+                  >
+                    <PillGitQuickActionIcon
+                      quickAction={quickAction}
+                      SourceControlIcon={SourceControlIcon}
+                    />
+                    <span className="flex-1 truncate">{quickAction.label}</span>
+                  </button>
+                )}
                 {flatMenuItems.map((item) => {
+                  if (!canWriteSourceControl || item.disabled || isGitActionRunning) return null;
                   const disabledReason = getMenuActionDisabledReason(
                     {
                       item,
@@ -1876,11 +1878,49 @@ function CheckoutGitActionsControl({
               live — it rotates through Commit / Commit & push / Push / Pull /
               Publish / View PR depending on repo state — so a static PILL_NAV_META
               entry would go stale the moment the action changes. */}
+            {/* Marcode fork seam: progress and success are an icon here, never text in
+              the pill row; their words ride the card. Blocked actions are hidden. */}
             {gitActionProgress ? (
-              <GitActionProgressButtonContent id={progressLabelId} progress={gitActionProgress} />
+              <PillNavHoverCard
+                meta={{
+                  title: gitActionProgress.status,
+                  // oxlint-disable-next-line marcode/no-untranslated-copy -- Marcode-only English copy
+                  description: gitActionProgress.output ?? "Running. This finishes on its own.",
+                  icon: Spinner,
+                  color: WORKSPACE_COLOR,
+                }}
+                render={
+                  <button
+                    type="button"
+                    className={pillIconButtonClass()}
+                    aria-disabled
+                    aria-label={gitActionProgress.status}
+                  >
+                    <Spinner aria-hidden="true" className="size-4" />
+                  </button>
+                }
+              />
             ) : visibleInlineSuccess ? (
-              <GitActionSuccessButtonContent success={visibleInlineSuccess} />
-            ) : (
+              <PillNavHoverCard
+                meta={{
+                  title: visibleInlineSuccess.title,
+                  // oxlint-disable-next-line marcode/no-untranslated-copy -- Marcode-only English copy
+                  description: visibleInlineSuccess.description ?? "Done.",
+                  icon: CheckIcon,
+                  color: WORKSPACE_COLOR,
+                }}
+                render={
+                  <button
+                    type="button"
+                    role="status"
+                    className={pillIconButtonClass()}
+                    aria-label={visibleInlineSuccess.title}
+                  >
+                    <CheckIcon aria-hidden="true" className="size-4 text-success" />
+                  </button>
+                }
+              />
+            ) : !canWriteSourceControl || quickAction.disabled ? null : (
               <PillNavHoverCard
                 meta={{
                   title: quickAction.label,
@@ -1939,6 +1979,7 @@ function CheckoutGitActionsControl({
               );
               const label = flatMenuItemLabel(item);
               const blocked = !canWriteSourceControl || item.disabled || isGitActionRunning;
+              if (blocked) return null;
               const control = (
                 <button
                   type="button"
@@ -1975,20 +2016,30 @@ function CheckoutGitActionsControl({
                 );
               }
               return (
-                <PillTooltip
+                <PillNavHoverCard
                   key={`${item.id}-${item.label}`}
-                  label={
-                    (!canWriteSourceControl && quickActionDisabledReason) ||
-                    (item.disabled && disabledReason) ||
-                    label
-                  }
+                  meta={{
+                    title: label,
+                    description:
+                      // oxlint-disable-next-line marcode/no-untranslated-copy -- Marcode-only English copy
+                      "Opens the dialog for this branch's change request on the repository's host.",
+                    icon: SourceControlIcon as PillNavMeta["icon"],
+                    color: WORKSPACE_COLOR,
+                  }}
                   render={control}
                 />
               );
             })}
             {showPublishButton ? (
-              <PillTooltip
-                label={gt`Publish repository…`}
+              <PillNavHoverCard
+                meta={{
+                  title: gt`Publish repository`,
+                  description:
+                    // oxlint-disable-next-line marcode/no-untranslated-copy -- Marcode-only English copy
+                    "This repository has no remote yet. Creates one on a host you are signed in to and pushes this branch.",
+                  icon: CloudPlusFilled,
+                  color: WORKSPACE_COLOR,
+                }}
                 render={
                   <button
                     type="button"
@@ -2009,8 +2060,14 @@ function CheckoutGitActionsControl({
               />
             ) : null}
             {openPrNumber !== null && onOpenPullRequest ? (
-              <PillTooltip
-                label={gt`Open pull request`}
+              <PillNavHoverCard
+                meta={{
+                  title: gt`Open pull request`,
+                  // oxlint-disable-next-line marcode/no-untranslated-copy -- Marcode-only English copy
+                  description: `Opens #${openPrNumber}, this branch's open pull request, in its own tab.`,
+                  icon: SourceControlIcon as PillNavMeta["icon"],
+                  color: WORKSPACE_COLOR,
+                }}
                 render={
                   <button
                     type="button"

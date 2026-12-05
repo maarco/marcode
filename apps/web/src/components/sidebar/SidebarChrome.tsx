@@ -67,7 +67,12 @@ export const SidebarChromeHeader = memo(function SidebarChromeHeader({
       <div className="relative z-10 flex h-8 min-w-0 flex-1 flex-wrap content-start items-center gap-x-2 overflow-hidden py-0.5">
         <div className="flex shrink-0 items-center gap-1">
           {isElectron ? (
-            <div className="hidden items-center md:flex">
+            // ── Marcode fork seam ── upstream's brand link carried the inset that clears
+            // the macOS traffic lights; Marcode drops the brand, so the buttons take it.
+            <div
+              className="hidden items-center md:ml-[calc(var(--workspace-controls-left)-env(safe-area-inset-left))] md:flex"
+              data-marcode-history-nav=""
+            >
               <HistoryNavigationButton direction="back" onBackdrop={backdropVariant !== null} />
               <HistoryNavigationButton direction="forward" onBackdrop={backdropVariant !== null} />
             </div>

@@ -991,14 +991,26 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
     margin-top: var(--marcode-floating-pill-nav-top-inset);
   }
 
-  /* Settings and Usage open as a full-viewport modal whose own header is not a
-     workspace header; without this the top-docked pill covers its title and
-     close button (390px) or its search box (820px). */
-  html[data-floating-pill-nav-top="true"] [data-app-modal] {
+  /* Upstream's right panel tab strip (browser, terminal and pull request tabs)
+     and the layout buttons that sit on it get the same drop. Inside the chat
+     header those buttons already move with the header. */
+  html[data-floating-pill-nav-top="true"] [data-right-panel-tabbar],
+  html[data-floating-pill-nav-top="true"]
+    [data-workspace-titlebar-controls]:not([data-marcode-workspace-header] *) {
+    margin-top: var(--marcode-floating-pill-nav-top-inset);
+  }
+
+  /* Settings and Usage open as a modal whose own header is not a workspace
+     header. Clear the top-docked pill on the overlay around the modal, not
+     inside it: padding the modal itself left an empty band above its header. */
+  html[data-floating-pill-nav-top="true"] :has(> [data-app-modal]) {
     padding-top: max(
       var(--marcode-floating-pill-nav-top-inset),
       env(safe-area-inset-top)
     ) !important;
+  }
+  html[data-floating-pill-nav-top="true"] [data-app-modal] {
+    padding-top: 0 !important;
   }
 
   /* Mentiko's decision header pattern: the animated GIF is the fill, and the

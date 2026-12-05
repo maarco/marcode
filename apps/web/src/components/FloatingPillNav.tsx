@@ -7,13 +7,6 @@ import {
   LockFilled,
   LockSlashFilled,
   CodeFilled,
-  MessageCircleFilled,
-  ActivityFilled,
-  LinkFilled,
-  ClockFilled,
-  DocumentTextFilled,
-  Setting5Filled,
-  BoxFilled,
   LayerFilled,
   SidebarLeftFilled,
   ArrangeSquareFilled,
@@ -22,7 +15,6 @@ import {
   Code1Filled,
   KeySquareFilled,
 } from "@aliimam/icons";
-import { ChartNoAxesColumnIcon } from "lucide-react";
 import { PullRequestGlyph } from "~/components/pullRequest/pullRequestIcons";
 import { cn } from "../lib/utils";
 import { useEditorStore } from "../editor/editor-store";
@@ -38,7 +30,18 @@ import { selectThreadTerminalUiState, useTerminalUiStateStore } from "../termina
 import { isPreviewSupportedInRuntime } from "../previewStateStore";
 import { useComposerDraftStore } from "../composerDraftStore";
 import { MarcodeMark } from "./MarcodeMark";
-import { hasPillNavMeta, PillNavHoverCard, type PillNavMetaKey } from "./PillNavHoverCard";
+import {
+  hasPillNavMeta,
+  PILL_NAV_META,
+  PillNavHoverCard,
+  type PillNavMetaKey,
+} from "./PillNavHoverCard";
+import {
+  isPillSettingsPath,
+  PILL_SETTINGS_GROUPS,
+  pillSettingsGroupKey,
+} from "./pillNavSettingsGroups";
+import { useHasSecretProvidersEnvironment } from "./settings/useAvailableSettingsSearchItems";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "./ui/tooltip";
 import { useMediaQuery } from "../hooks/useMediaQuery";
 import {
@@ -147,50 +150,40 @@ const CATEGORIES: NavCategory[] = [
     href: "/settings",
     label: "Settings",
     color: "#a0927b",
-    children: [
-      { href: "/settings/general", label: "General", icon: <Setting5Filled className="h-4 w-4" /> },
-      {
-        href: "/settings/providers",
-        label: "Providers",
-        icon: <MessageCircleFilled className="h-4 w-4" />,
-      },
-      {
-        href: "/settings/connections",
-        label: "Connections",
-        icon: <LinkFilled className="h-4 w-4" />,
-      },
-      {
-        href: "/settings/source-control",
-        label: "Source Control",
-        icon: <BoxFilled className="h-4 w-4" />,
-      },
-      {
-        href: "/settings/keybindings",
-        label: "Keybindings",
-        icon: <DocumentTextFilled className="h-4 w-4" />,
-      },
-      {
-        href: "/settings/diagnostics",
-        label: "Diagnostics",
-        icon: <ActivityFilled className="h-4 w-4" />,
-      },
-      {
-        href: "/settings/archived",
-        label: "Archived Chats",
-        icon: <ClockFilled className="h-4 w-4" />,
-      },
-      // Upstream's usage page lives at the top-level /usage route and is
-      // linked from their sidebar footer. Marcode keeps that footer empty
-      // (this nav owns brand/settings), so surface it here or it would be
-      // unreachable in the UI.
-      {
-        href: "/usage",
-        label: "Usage",
-        icon: <ChartNoAxesColumnIcon className="h-4 w-4" />,
-      },
-    ],
+    // Never expands: on a settings route it is replaced by the settings groups.
+    children: [],
   },
 ];
+
+function metaNavItem(key: PillNavMetaKey, size: string) {
+  const meta = PILL_NAV_META[key];
+  const Icon = meta.icon;
+  return { label: meta.title, color: meta.color, icon: <Icon className={size} /> };
+}
+
+const SETTINGS_GROUP_CATEGORIES: NavCategory[] = PILL_SETTINGS_GROUPS.map((group) => {
+  const { label, color, icon } = metaNavItem(group.key, "h-5 w-5");
+  return {
+    key: group.key,
+    icon,
+    href: group.paths[0],
+    label,
+    color,
+    meta: group.key,
+    children: group.paths.map((path) => {
+      const child = metaNavItem(path, "h-4 w-4");
+      return { href: path, label: child.label, icon: child.icon };
+    }),
+  };
+});
+
+// Upstream lists Secrets only when some environment enables secret providers.
+const SETTINGS_GROUP_CATEGORIES_WITHOUT_SECRETS = SETTINGS_GROUP_CATEGORIES.map((cat) => ({
+  ...cat,
+  children: cat.children.filter((child) => child.href !== "/settings/secrets"),
+}));
+
+const ALL_NAV_CATEGORIES = [...CATEGORIES, ...SETTINGS_GROUP_CATEGORIES];
 
 // ─── workspace category (thread-scoped surface toggles) ─────
 
@@ -358,12 +351,11 @@ function useWorkspaceCategory(): NavCategory | null {
 // ─── route matching ──────────────────────────────────────────
 
 function getActiveCategory(pathname: string): string | null {
-  if (pathname.startsWith("/settings")) return "settings";
-  return "home";
+  return pillSettingsGroupKey(pathname) ?? "home";
 }
 
 function getCanonicalChild(pathname: string): { href: string; categoryKey: string } | null {
-  for (const cat of CATEGORIES) {
+  for (const cat of ALL_NAV_CATEGORIES) {
     for (const child of cat.children) {
       if (!child.href) continue;
       if (pathname === child.href || pathname.startsWith(child.href + "/")) {
@@ -1040,9 +1032,18 @@ export function FloatingPillNav() {
   // href === null ⇔ on a thread route (action form); the off-thread form is a plain link back
   const isOnWorkspaceRoute = workspaceCategory !== null && workspaceCategory.href === null;
   const activeCategory = isOnWorkspaceRoute ? "workspace" : getActiveCategory(pathname);
-  const categories = workspaceCategory
-    ? [...CATEGORIES.slice(0, 1), workspaceCategory, ...CATEGORIES.slice(1)]
+  const hasSecretProviders = useHasSecretProvidersEnvironment();
+  const baseCategories = isPillSettingsPath(pathname)
+    ? [
+        ...CATEGORIES.slice(0, 1),
+        ...(hasSecretProviders
+          ? SETTINGS_GROUP_CATEGORIES
+          : SETTINGS_GROUP_CATEGORIES_WITHOUT_SECRETS),
+      ]
     : CATEGORIES;
+  const categories = workspaceCategory
+    ? [...baseCategories.slice(0, 1), workspaceCategory, ...baseCategories.slice(1)]
+    : baseCategories;
 
   // lookup for rendering recents with their category color + icon
   const childLookup = useMemo(() => {
@@ -1056,7 +1057,7 @@ export function FloatingPillNav() {
         meta: PillNavMetaKey | undefined;
       }
     >();
-    for (const cat of CATEGORIES) {
+    for (const cat of ALL_NAV_CATEGORIES) {
       for (const child of cat.children) {
         if (!child.href) continue;
         map.set(child.href, {
@@ -1562,6 +1563,8 @@ export function FloatingPillNav() {
         {/* ── category icons + expanded children ── */}
         {categories.map((cat) => {
           const isActive = activeCategory === cat.key;
+          // Settings groups keep their colour while folded, so each group reads apart.
+          const isSettingsGroup = isPillSettingsPath(pathname) && cat.key.startsWith("settings:");
 
           return (
             <div key={cat.key} className={cn("flex items-center gap-0.5", vert && "flex-col")}>
@@ -1571,7 +1574,7 @@ export function FloatingPillNav() {
                 label={cat.label}
                 icon={cat.icon}
                 active={isActive}
-                tint={isActive ? cat.color : undefined}
+                tint={isActive || isSettingsGroup ? cat.color : undefined}
                 meta={cat.meta}
                 shortcut={cat.shortcut}
                 side={overlaySide}

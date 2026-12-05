@@ -38,7 +38,7 @@ import {
   MenuTrigger,
 } from "../ui/menu";
 import { Popover, PopoverPopup, PopoverTrigger } from "../ui/popover";
-import { PillTooltip, pillIconButtonClass, pillMenuRowClass } from "../FloatingPillNav";
+import { pillIconButtonClass, pillMenuRowClass } from "../FloatingPillNav";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import { type EditorIconOption, editorIconOptions } from "../editorIcons";
 import { announce } from "~/lib/announce";
@@ -190,26 +190,9 @@ export const OpenInPicker = memo(function OpenInPicker({
       : null;
 
   if (flat) {
-    // With no editor installed the card would list nothing, and a disabled button
-    // never fires the hover that opens it — so the blocked form is a plain pill
-    // carrying the reason in the same tooltip every other pill control uses.
-    if (openInDisabledReason !== null) {
-      return (
-        <PillTooltip
-          label={openInDisabledReason}
-          render={
-            <button
-              type="button"
-              aria-label={gt`Open in editor`}
-              aria-disabled="true"
-              className={pillIconButtonClass()}
-            >
-              <ExportFilled aria-hidden="true" className="size-4" />
-            </button>
-          }
-        />
-      );
-    }
+    // Marcode fork seam: the pill shows a control only when it can act, so with no
+    // folder or no editor there is no open-in icon at all.
+    if (openInDisabledReason !== null) return null;
     // Collapsed to a single pill button: click opens the preferred editor, hover
     // reveals a card with every installed editor. Rendering one button per editor
     // blew the pill past the viewport on narrow screens.
@@ -240,7 +223,8 @@ export const OpenInPicker = memo(function OpenInPicker({
         >
           <ExportFilled aria-hidden="true" className="size-4" />
         </PopoverTrigger>
-        <PopoverPopup align="center" className="p-1" side="bottom">
+        {/* padding="none": upstream's default popover padding is sized for forms, not a menu. */}
+        <PopoverPopup align="center" className="p-1" padding="none" side="bottom">
           <div aria-label={gt`Open in editor`} className="flex min-w-40 flex-col">
             {options.map(({ label, Icon, value, kind }) => (
               <button
@@ -253,22 +237,10 @@ export const OpenInPicker = memo(function OpenInPicker({
                     ? gt`Open in ${{ label }}`
                     : gt`This thread has no working directory yet.`
                 }
-                className={cn(pillMenuRowClass(), "relative overflow-hidden")}
+                className={pillMenuRowClass()}
                 onClick={() => openInEditor(value)}
               >
-                {/* Oversized, low-contrast watermark of the same glyph, the same
-                    treatment PillNavHoverCard gives its cards, scaled down to a
-                    menu row. `text-foreground/10` instead of a hardcoded hex: it
-                    rides the same paired foreground/popover tokens the row text
-                    below already uses, so it reads at one faint weight in both
-                    themes without a separate dark: class. `overflow-hidden` on
-                    the row (above) crops it to that row instead of bleeding into
-                    the next one — rows here sit flush with no gap between them. */}
-                <Icon
-                  aria-hidden="true"
-                  className="-right-3 -bottom-3 pointer-events-none absolute size-12 text-foreground/10"
-                />
-                <span className="relative flex min-w-0 flex-1 items-center gap-2">
+                <span className="flex min-w-0 flex-1 items-center gap-2">
                   <Icon
                     aria-hidden="true"
                     className={cn("size-4 shrink-0", getOpenInIconClass(kind))}
