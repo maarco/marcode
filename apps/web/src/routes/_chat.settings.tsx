@@ -8,7 +8,6 @@ import { useSettingsRestore } from "../components/settings/SettingsPanels";
 
 import { AppRouteModal, AppRouteModalClose } from "../components/AppRouteModal";
 import { SettingsBreadcrumb } from "../components/settings/SettingsBreadcrumb";
-import { SettingsSidebarNav } from "../components/settings/SettingsSidebarNav";
 import {
   SettingsScopeProvider,
   useSettingsScope,
@@ -139,7 +138,6 @@ function SettingsScopeBoundary({ pathname, children }: { pathname: string; child
 function SettingsContentLayout() {
   const gt = useGT();
   const contentArea = workspaceAreaProps("settings", 1, gt`Settings content`);
-  const navPathname = useLocation({ select: (location) => location.pathname });
   const pathname = useRenderedSettingsPathname();
   const { search, environment } = useSettingsScope();
   const contentScopeKey =
@@ -151,7 +149,8 @@ function SettingsContentLayout() {
   return (
     <AppRouteModal label={gt`Settings`}>
       <div className="relative flex min-h-0 flex-1">
-        <SettingsSidebarNav pathname={navPathname} />
+        {/* ── Marcode fork seam ── no settings sidebar: the floating pill nav lists
+            every settings page, grouped, and the command palette searches them. */}
         <div {...contentArea} className="flex min-h-0 min-w-0 flex-1 flex-col">
           <header className="flex h-12 shrink-0 items-center gap-3 border-b ps-5 pe-2">
             <SettingsBreadcrumb pathname={pathname} />

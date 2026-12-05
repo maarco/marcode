@@ -1,25 +1,42 @@
 import {
   ActivityFilled,
   AddFilled,
+  ArchiveFilled,
   ArrangeSquareFilled,
-  BoxFilled,
-  ClockFilled,
+  Brush2Filled,
+  CalendarFilled,
+  CloudConnectionFilled,
   Code1Filled,
+  CodeCircleFilled,
   CodeFilled,
-  DocumentTextFilled,
+  CpuFilled,
+  DocumentCodeFilled,
+  DriverFilled,
   Element3Filled,
   Export3Filled,
   FolderFilled,
   GlobalFilled,
   Hierarchy2Filled,
+  Hierarchy3Filled,
+  InfoCircleFilled,
+  KeyFilled,
   KeySquareFilled,
+  KeyboardFilled,
+  LampOnFilled,
   LayerFilled,
-  LinkFilled,
   LockFilled,
   MessageCircleFilled,
+  Messages2Filled,
+  MicrophoneFilled,
+  MobileFilled,
+  MoreFilled,
+  PeopleFilled,
   RecordCircleFilled,
+  ScanFilled,
   Setting2Filled,
+  Setting4Filled,
   Setting5Filled,
+  ShieldTickFilled,
   SidebarLeftFilled,
 } from "@aliimam/icons";
 import { ChartNoAxesColumnIcon } from "lucide-react";
@@ -41,7 +58,13 @@ export interface PillNavMeta {
 
 // Category colours, kept in step with `CATEGORIES` in FloatingPillNav.
 const HOME_COLOR = "#f59e0b";
-const SETTINGS_COLOR = "#a0927b";
+// Settings group colours. FloatingPillNav reads these too, so a group's icon,
+// its pages and their cards share one colour.
+export const SETTINGS_GENERAL_COLOR = "#a0927b";
+export const SETTINGS_AGENTS_COLOR = "#fb7185";
+export const SETTINGS_CODE_COLOR = "#4ade80";
+export const SETTINGS_CONNECTIONS_COLOR = "#60a5fa";
+export const SETTINGS_MORE_COLOR = "#a1a1aa";
 // Exported so live/dynamic cards built outside this file (e.g. the git quick
 // action's title/icon override in GitActionsControl) stay the same accent as
 // the fixed workspace entries below, instead of a second hardcoded hex.
@@ -94,65 +117,211 @@ export const PILL_NAV_META = {
   "/settings": {
     title: "Settings",
     description:
-      "Everything configurable in one place, appearance, agent providers, environments, source control, keybindings and diagnostics.",
+      "Everything configurable in one place. Opens settings, where the pill splits into General, Agents, Code, Connections and More.",
     icon: Setting2Filled,
-    color: SETTINGS_COLOR,
+    color: SETTINGS_GENERAL_COLOR,
+  },
+  "settings:general": {
+    title: "General",
+    description:
+      "How the app looks and behaves for you. Appearance, chat, diffs and pull requests, keybindings, voice and SnapShots.",
+    icon: Setting2Filled,
+    color: SETTINGS_GENERAL_COLOR,
+  },
+  "settings:agents": {
+    title: "Agents",
+    description:
+      "What your agents run on and what they can reach. Providers, thread defaults, the agent browser, devices and scheduled tasks.",
+    icon: PeopleFilled,
+    color: SETTINGS_AGENTS_COLOR,
+  },
+  "settings:code": {
+    title: "Code",
+    description:
+      "Where the code lives. Projects, source control and issue trackers, and worktrees.",
+    icon: CodeCircleFilled,
+    color: SETTINGS_CODE_COLOR,
+  },
+  "settings:connections": {
+    title: "Connections",
+    description:
+      "Which machines this app reaches and who can reach it. Environments, sharing and access, and secret providers.",
+    icon: CloudConnectionFilled,
+    color: SETTINGS_CONNECTIONS_COLOR,
+  },
+  "settings:more": {
+    title: "More",
+    description:
+      "Housekeeping. Maintenance, diagnostics, labs, usage, archived threads and the about page.",
+    icon: MoreFilled,
+    color: SETTINGS_MORE_COLOR,
   },
   "/settings/general": {
     title: "General",
     description:
-      "Appearance and defaults. Theme, timestamp format, word wrapping, thread and worktree defaults, confirmations, and the update track.",
+      "Project grouping and order, notifications, language, time format, and which actions ask for confirmation.",
     icon: Setting5Filled,
-    color: SETTINGS_COLOR,
+    color: SETTINGS_GENERAL_COLOR,
   },
-  "/settings/providers": {
-    title: "Providers",
+  "/settings/appearance": {
+    title: "Appearance",
     description:
-      "The coding agents this app can run, Claude, Codex, Cursor, Grok, OpenCode. Add instances, pick models, and check versions.",
+      "Color scheme, themes, contrast, glass opacity, chat width, and how thread rows and effort read.",
+    icon: Brush2Filled,
+    color: SETTINGS_GENERAL_COLOR,
+  },
+  "/settings/chat": {
+    title: "Chat",
+    description:
+      "Tool calls in chat, the rich text composer, the send shortcut, follow-up behavior, and where subagents and side chats open.",
     icon: MessageCircleFilled,
-    color: SETTINGS_COLOR,
+    color: SETTINGS_GENERAL_COLOR,
   },
-  "/settings/connections": {
-    title: "Connections",
+  "/settings/diffs": {
+    title: "Diffs & Pull Requests",
     description:
-      "Environments this app can reach. Pair devices, add remote, SSH and WSL backends, control network exposure, and revoke clients.",
-    icon: LinkFilled,
-    color: SETTINGS_COLOR,
-  },
-  "/settings/source-control": {
-    title: "Source Control",
-    description:
-      "Git plumbing and hosting accounts. Sign in to GitHub, GitLab, Bitbucket or Azure DevOps, and tune the automatic fetch interval.",
-    icon: BoxFilled,
-    color: SETTINGS_COLOR,
+      "Diff colors and layout, whitespace, the default file state, and whether pull requests open in Marcode.",
+    icon: DocumentCodeFilled,
+    color: SETTINGS_GENERAL_COLOR,
   },
   "/settings/keybindings": {
     title: "Keybindings",
     description:
       "Every command's shortcut. Search and rebind them, add when-conditions, spot conflicts, or open the raw keybindings file.",
-    icon: DocumentTextFilled,
-    color: SETTINGS_COLOR,
+    icon: KeyboardFilled,
+    color: SETTINGS_GENERAL_COLOR,
+  },
+  "/settings/voice": {
+    title: "Voice",
+    description:
+      "Dictation. The transcription engine, microphone, shortcut, language, dictionaries, and filler-word cleanup.",
+    icon: MicrophoneFilled,
+    color: SETTINGS_GENERAL_COLOR,
+  },
+  "/settings/snap-shot": {
+    title: "SnapShots",
+    description:
+      "Screen captures you attach to a prompt. The capture shortcut, sound, flash, animation, and whether app text rides along.",
+    icon: ScanFilled,
+    color: SETTINGS_GENERAL_COLOR,
+  },
+  "/settings/providers": {
+    title: "Providers",
+    description:
+      "The coding agents this app can run. Add instances, pick models, set usage providers and text generators, and check health.",
+    icon: CpuFilled,
+    color: SETTINGS_AGENTS_COLOR,
+  },
+  "/settings/threads": {
+    title: "Threads",
+    description:
+      "Thread defaults. Default and fallback model, permissions, snoozing, resuming after usage limits, and auto-settling.",
+    icon: Messages2Filled,
+    color: SETTINGS_AGENTS_COLOR,
+  },
+  "/settings/browser": {
+    title: "Browser",
+    description:
+      "The agent browser. What agents may open, browser profiles, the default viewport, zoom and appearance, and recordings.",
+    icon: GlobalFilled,
+    color: SETTINGS_AGENTS_COLOR,
+  },
+  "/settings/devices": {
+    title: "Devices",
+    description:
+      "Phones and simulators agents can drive. Device sources, local simulators, and whether agents may use them.",
+    icon: MobileFilled,
+    color: SETTINGS_AGENTS_COLOR,
+  },
+  "/settings/scheduled-tasks": {
+    title: "Scheduled Tasks",
+    description:
+      "Prompts that run on a schedule. Create, pause, edit and review the tasks that start threads for you.",
+    icon: CalendarFilled,
+    color: SETTINGS_AGENTS_COLOR,
+  },
+  "/settings/projects": {
+    title: "Projects",
+    description:
+      "Every project this app knows. Its overview, its one-click actions, and the repositories inside it.",
+    icon: FolderFilled,
+    color: SETTINGS_CODE_COLOR,
+  },
+  "/settings/source-control": {
+    title: "Source Control & Issues",
+    description:
+      "Hosting accounts and issue trackers, automatic pull, the merge method, and how commit and pull request text is written.",
+    icon: Hierarchy2Filled,
+    color: SETTINGS_CODE_COLOR,
+  },
+  "/settings/worktrees": {
+    title: "Worktrees",
+    description:
+      "Where worktrees go, how their branches are named, submodules, starting from the remote, and cleanup.",
+    icon: Hierarchy3Filled,
+    color: SETTINGS_CODE_COLOR,
+  },
+  "/settings/connections": {
+    title: "Environments",
+    description:
+      "The machines this app can reach. The local environment, linked and remote environments, load balancing, and pull request sharing.",
+    icon: DriverFilled,
+    color: SETTINGS_CONNECTIONS_COLOR,
+  },
+  "/settings/access": {
+    title: "Sharing & Access",
+    description:
+      "Who can reach this environment. Network access, Tailscale HTTPS, Marcode Connect, the MCP URL, and approval for new devices.",
+    icon: ShieldTickFilled,
+    color: SETTINGS_CONNECTIONS_COLOR,
+  },
+  "/settings/secrets": {
+    title: "Secrets",
+    description:
+      "Secret providers agents can read credentials from. Add one, or check which environments enable them.",
+    icon: KeyFilled,
+    color: SETTINGS_CONNECTIONS_COLOR,
+  },
+  "/settings/maintenance": {
+    title: "Maintenance",
+    description:
+      "Cleanup and background work. Artifacts and logs, provider update checks, keep-awake, restarts, and the git fetch interval.",
+    icon: Setting4Filled,
+    color: SETTINGS_MORE_COLOR,
   },
   "/settings/diagnostics": {
     title: "Diagnostics",
     description:
       "Runtime health. Trace and metric exporters, the live process list, resource history, and a jump to the log directory.",
     icon: ActivityFilled,
-    color: SETTINGS_COLOR,
+    color: SETTINGS_MORE_COLOR,
+  },
+  "/settings/labs": {
+    title: "Labs",
+    description: "Experiments you can switch on before they ship. Each one says what it changes.",
+    icon: LampOnFilled,
+    color: SETTINGS_MORE_COLOR,
+  },
+  "/settings/about": {
+    title: "About",
+    description:
+      "The version and update track, the t3 command, the mobile app, and open source licenses.",
+    icon: InfoCircleFilled,
+    color: SETTINGS_MORE_COLOR,
   },
   "/settings/archived": {
-    title: "Archived Chats",
+    title: "Archived Threads",
     description:
       "Threads you have archived. Search them, restore one back into its project, or delete it permanently.",
-    icon: ClockFilled,
-    color: SETTINGS_COLOR,
+    icon: ArchiveFilled,
+    color: SETTINGS_MORE_COLOR,
   },
   "/usage": {
     title: "Usage",
     description:
-      "Cost and token usage across every provider and environment. Switch between the past day, week, month or quarter, and break it down by model or over time.",
+      "Cost and token usage across every provider and environment, by day, week, month or quarter, per model or over time.",
     icon: ChartNoAxesColumnIcon,
-    color: SETTINGS_COLOR,
+    color: SETTINGS_MORE_COLOR,
   },
   workspace: {
     title: "Workspace",

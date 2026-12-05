@@ -2423,8 +2423,8 @@ export default function ThreadTerminalDrawer({
         {/* Placement stays reachable with zero sessions. Without it, closing the
             last terminal in the right panel or the floating window stranded the
             surface with no way to dock it back. */}
-        <div className="pointer-events-none absolute right-2 top-2 z-20">
-          <div className="pointer-events-auto inline-flex items-center gap-0.5 rounded-full border border-border/80 bg-background/70 p-0.5">
+        <div className="flex shrink-0 justify-end bg-(--terminal-background) px-2 pt-1">
+          <div className="inline-flex items-center gap-0.5">
             <TerminalPlacementSlot
               placement={terminalPlacement}
               onChange={setTerminalPlacement}
@@ -2465,9 +2465,10 @@ export default function ThreadTerminalDrawer({
         />
       ) : null}
 
+      {/* ── Marcode fork seam ── the toolbar is a row above the output, not a capsule over it. */}
       {!hasTerminalSidebar && (
-        <div className="pointer-events-none absolute right-2 top-2 z-20">
-          <div className="pointer-events-auto inline-flex items-center gap-0.5 rounded-full border border-border/80 bg-background/70 p-0.5">
+        <div className="flex shrink-0 justify-end bg-(--terminal-background) px-2 pt-1">
+          <div className="inline-flex items-center gap-0.5">
             <TerminalPlacementSlot
               placement={terminalPlacement}
               onChange={setTerminalPlacement}

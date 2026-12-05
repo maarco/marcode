@@ -48,8 +48,8 @@ import {
   MenuSubTrigger,
   MenuSubPopup,
 } from "./ui/menu";
-import { PillTooltip, pillIconButtonClass } from "./FloatingPillNav";
-import { PillNavHoverCard } from "./PillNavHoverCard";
+import { pillIconButtonClass } from "./FloatingPillNav";
+import { PillNavHoverCard, WORKSPACE_COLOR, type PillNavMeta } from "./PillNavHoverCard";
 import { stackedThreadToast, toastManager } from "./ui/toast";
 import type { UnifiedWorkspaceMutationResult } from "~/unifiedWorkspace/types";
 import { serverEnvironment } from "~/state/server";
@@ -99,6 +99,15 @@ interface ProjectScriptsControlProps {
 export interface ProjectScriptsControlHandle {
   /** Opens the shared add editor for headless callers such as the unified workspace's Add command. */
   openAddDialog: () => void;
+}
+
+/** A script's own glyph, tinted by the hover card it sits in. */
+function scriptCardIcon(icon: ProjectScript["icon"]): PillNavMeta["icon"] {
+  return ({ className, style }) => (
+    <span className="inline-flex" style={style}>
+      <ScriptIcon icon={icon} {...(className ? { className } : {})} />
+    </span>
+  );
 }
 
 const ProjectScriptsControl = forwardRef<ProjectScriptsControlHandle, ProjectScriptsControlProps>(
@@ -457,9 +466,16 @@ const ProjectScriptsControl = forwardRef<ProjectScriptsControlHandle, ProjectScr
                 commandForProjectScript(script.id),
               );
               return (
-                <PillTooltip
+                <PillNavHoverCard
                   key={script.id}
-                  label={gt`Run ${{ name: script.name }}${shortcutLabel ? ` (${shortcutLabel})` : ""}, right-click to edit`}
+                  meta={{
+                    title: script.name,
+                    // oxlint-disable-next-line marcode/no-untranslated-copy -- Marcode-only English copy
+                    description: `Runs \`${script.command}\` in a terminal. Right-click to edit it.`,
+                    icon: scriptCardIcon(script.icon),
+                    color: WORKSPACE_COLOR,
+                  }}
+                  shortcut={shortcutLabel}
                   render={
                     <button
                       type="button"

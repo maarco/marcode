@@ -20,6 +20,7 @@ import {
 } from "../ui/popover";
 import { Select, SelectItem, SelectPopup, SelectTrigger, SelectValue } from "../ui/select";
 import { Switch } from "../ui/switch";
+import { PillNavHoverCard, WORKSPACE_COLOR } from "../PillNavHoverCard";
 
 export type ChatAmbientTheme = "light" | "dark";
 
@@ -368,17 +369,26 @@ export function ChatAmbientEffectPicker({ value, onValueChange }: ChatAmbientEff
         onValueChange(resolveChatAmbientEffect(nextValue));
       }}
     >
-      <SelectTrigger
-        aria-label={`Chat ambient effect: ${selectedLabel}`}
-        className="inline-flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-md px-0 text-secondary-label outline-none transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
-        data-chat-ambient-effect-picker
-        icon={false}
-        size="xs"
-        title={selectedLabel}
-        variant="ghost"
-      >
-        <OrbitIcon aria-hidden="true" className="size-3.5 shrink-0" />
-      </SelectTrigger>
+      <PillNavHoverCard
+        meta={{
+          title: "Ambient Effect",
+          description: `The animated background behind this chat. Now: ${selectedLabel}. Click to pick another.`,
+          icon: OrbitIcon,
+          color: WORKSPACE_COLOR,
+        }}
+        render={
+          <SelectTrigger
+            aria-label={`Chat ambient effect: ${selectedLabel}`}
+            className="inline-flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-md px-0 text-secondary-label outline-none transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+            data-chat-ambient-effect-picker
+            icon={false}
+            size="xs"
+            variant="ghost"
+          >
+            <OrbitIcon aria-hidden="true" className="size-3.5 shrink-0" />
+          </SelectTrigger>
+        }
+      />
       <SelectPopup
         align="end"
         alignItemWithTrigger={false}
